@@ -1,5 +1,6 @@
 fn main() {
     println!("cargo:rerun-if-changed=assets/z.ico");
+    println!("cargo:rerun-if-changed=assets/update-public-key.hex");
     #[cfg(windows)]
     {
         let mut res = winresource::WindowsResource::new();

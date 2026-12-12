@@ -1,0 +1,25 @@
+﻿Z Browser 0.3.13 Beta — инструкция разработчика
+
+1. Закрой все окна Z Browser. Сохрани резервную копию D:\Z, профиля %LOCALAPPDATA%\ZBrowser и приватного ключа (вне репозитория). Распакуй ZBrowser-0.3.13-final-release-overlay.zip прямо в D:\Z с заменой файлов. Не создавай вложенную папку. Архив содержит все общие исходники, но НЕ содержит assets/update-public-key.hex, Cargo.lock, .git, приватный ключ или личный профиль. Не удаляй их у себя.
+2. CMD:
+   cd /d D:\Z
+   type assets\update-public-key.hex
+   BUILD.bat
+   cargo +stable-x86_64-pc-windows-msvc metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc > nul
+   git status --short
+   Публичный ключ должен содержать 64 шестнадцатеричных символа. Если файла нет или он пуст, восстанови его через GENERATE_KEYS.bat только с существующим приватным ключом. Не меняй пару ключей. BUILD.bat генерирует Cargo.lock при отсутствии. Если cargo metadata завершилась ошибкой, не продолжай публикацию до исправления.
+3. Открой D:\Z\dist\Z Browser.exe. Проверь Ed25519 в настройках обновлений, PiP, темы и кнопки окна. Проверь GitHub после окончания таймера. Сделай резервную копию профиля. При ошибках не публикуй.
+4. GitHub Desktop: репозиторий ZBrowser, ветка main. Проверь список изменений, обязательно включи assets/update-public-key.hex и Cargo.lock (если изменились или ещё не отслеживаются). Не добавляй приватный PEM, OAuth secrets, профиль, target, dist, release-out. Summary: Release 0.3.13 Beta. Commit to main, Push origin. Если изменений нет и HEAD уже опубликован, новый commit не нужен. Проверь Actions: https://github.com/ztdqe/ZBrowser/actions — дождись успешной сборки main.
+5. CMD из D:\Z:
+   git status
+   git tag -a v0.3.13 -m "Z Browser 0.3.13 Beta"
+   git push origin v0.3.13
+   Если тег уже существует, не перезаписывай его автоматически; проверь, на каком коммите он стоит. GitHub Actions соберёт Windows x64 и создаст черновик prerelease. Открой Actions и проверь оба jobs (build и draft-release).
+6. Открой https://github.com/ztdqe/ZBrowser/releases под своим аккаунтом. Найди Draft Z Browser 0.3.13 Beta. Скачай его ZBrowser-0.3.13-windows-x64.zip и SHA256SUMS.txt в D:\Z\release-out. Если нужно, скачай артефакт ZBrowser-windows-x64 из успешного запуска для тега v0.3.13, распакуй внешнюю обёртку и возьми эти два файла. Не путай с файлом ZIP исходников. Cargo.lock из артефакта не загружай в Release Assets. Проверь EXE из копии распакованного архива; ZIP для подписи не редактируй.
+7. CMD:
+   cd /d D:\Z
+   SIGN_RELEASE.bat
+   VERIFY_RELEASE.bat
+   Введи пароль существующего приватного ключа (может запроситься дважды; при вводе ничего не видно). Должны появиться Signed successfully и Signature Verified Successfully. Проверка отклонит несовпадающий ZIP или ключ. Не меняй SHA256SUMS.txt и ZIP после подписи. Если старый SHA256SUMS.sig уже есть, сначала выясни к какой сборке он относится, не публикуй непроверенный файл.
+8. В Releases нажми Edit у черновика. Прикрепи D:\Z\release-out\SHA256SUMS.sig. В Assets должны быть ровно три загруженных файла: ZBrowser-0.3.13-windows-x64.zip, SHA256SUMS.txt, SHA256SUMS.sig. Автоматические Source code (zip/tar.gz) добавляет GitHub. Название Z Browser 0.3.13 Beta, тег v0.3.13, prerelease включён. Описание уже подставляется из RELEASE_NOTES.md; если нужно, скопируй его. После проверок нажми Publish release.
+9. Пользователи 0.3.12 переходят вручную; в 0.3.13 встроен механизм проверки подписи. Полноценный тест перехода 0.3.13 на новую версию возможен в отдельном тестовом репозитории или на следующем настоящем релизе 0.3.14. Не публикуй фиктивный релиз в основном репозитории. До сквозного теста не обещай гарантированную работу автообновления. HTTP 403 может повториться при исчерпании лимита API, несмотря на защиту от частых запросов. Ed25519 не заменяет Authenticode.

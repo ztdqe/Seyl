@@ -1,0 +1,7 @@
+# Z Browser 0.3.13 R5 — YouTube PiP
+
+Based on R4. YouTube now gets a dedicated PiP button inside `.ytp-right-controls`, immediately before its fullscreen button when possible. This path does not depend on mouse coordinates or the overlay popover. It uses a trusted click in the video document and respects native PiP eligibility and permission. The button is restored when YouTube replaces its player controls. Other sites retain the R4 hover overlay and Alt+Shift+P.
+
+Close the browser, extract the patch over D:\Z, run BUILD.bat, then launch dist\Z Browser.exe (not the old release EXE elsewhere). Reload YouTube, start a video, move the mouse to reveal the bottom controls and click the PiP icon near fullscreen. Test windowed and fullscreen modes and switch to another video without reloading. Alt+Shift+P remains available. If absent, report the exact URL type (watch, Shorts, embed) and whether the shortcut still works.
+
+Tests: mocked YouTube DOM insertion, trusted activation, fullscreen, player replacement and duplicate prevention; existing overlay and memory guard tests; source checks. Chromium integration test blocked by administrator policy; no native Windows/WebView2 build or real YouTube test here. The YouTube controls depend on its DOM and may change. No change to updater, signature keys, themes, Cargo version or profile. Do not publish until Windows verification and updater signing are complete.

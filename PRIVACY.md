@@ -21,3 +21,7 @@ Z Browser использует Microsoft Defender SmartScreen в WebView2 и н�
 A local page guard reports the current page URL and a protection boolean to the browser host to avoid unloading interactive pages; field values are not collected by this guard. CloudTips is an external payment page opened only on request.
 
 Session restoration stores tab titles, URLs, pinned/muted states and small native PNG site icons in the local browser profile. Incognito does not persist this information. No background site requests are made solely to display restored tab icons.
+
+### Проверка обновлений (0.3.13)
+
+При включённой автопроверке Z Browser обращается к публичному GitHub API и серверам загрузки GitHub, передавая обычные сетевые метаданные и User-Agent с версией. История, адреса открытых сайтов, cookies и данные профиля не отправляются модулем обновления. Автопроверку и автозагрузку можно выключить в настройках. Установка требует подтверждения.

@@ -42,8 +42,19 @@ jobs:
           node-version: '22'
       - name: Check source package
         run: python scripts/check_source.py
+      - name: Verify release signing key
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $key = ([string](Get-Content -Raw assets/update-public-key.hex)).Trim()
+          if ($key -notmatch '^[0-9a-fA-F]{64}$' -or $key -match '^0{64}$') { throw 'Generate and commit the Ed25519 public key before tagging.' }
       - name: Test tab memory guard
         run: node scripts/test_memory_guard.js
+      - name: Test PiP buttons and toolbar
+        run: |
+          node scripts/test_video_pip.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test_toolbar_pip.js
       - name: Windows unit tests
         run: cargo test --locked --target x86_64-pc-windows-msvc
       - name: Build release executable

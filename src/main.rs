@@ -30,9 +30,15 @@ mod oauth;
 mod default_browser;
 #[cfg(windows)]
 mod autostart;
+#[cfg(windows)]
+mod updater;
+#[cfg(windows)]
+mod update_http;
 
 #[cfg(windows)]
 fn main() {
+    if updater::helper_entry(){return}
+    let _update_guard=updater::instance_guard();
     if let Err(e) = browser::run() {
         use std::{ffi::OsStr, os::windows::ffi::OsStrExt};
         #[link(name = "user32")]
@@ -43,4 +49,4 @@ fn main() {
     }
 }
 #[cfg(not(windows))]
-fn main() { eprintln!("Z Browser 0.3.12 is intended for Windows x64."); }
+fn main() { eprintln!("Z Browser 0.3.13 is intended for Windows x64."); }
