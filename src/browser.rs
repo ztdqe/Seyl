@@ -12,12 +12,14 @@ use wry::dpi::{PhysicalPosition, PhysicalSize};
 use wry::{MemoryUsageLevel, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewExtWindows, WebViewBuilderExtWindows};
 
 const TOP: f64 = 108.0;
+const TRANSLATOR_HEADER: f64 = 40.0;
 const SIDE: f64 = 54.0;
 const DRAWER: f64 = 340.0;
 const LINK_ROUTING: &str = include_str!("../assets/link-routing.js");
 const SEARCH_THEME: &str = include_str!("../assets/search-theme.js");
 const MEMORY_GUARD: &str = include_str!("../assets/memory-guard.js");
 const VIDEO_PIP: &str = include_str!("../assets/video-pip.js");
+const TELEGRAM: &str = "https://t.me/Zbrowseroff";
 const DONATE: &str = "https://pay.cloudtips.ru/p/2ae9578e";
 const HOME: &str = "z://newtab";
 const UI: &str = include_str!("../assets/shell.html");
@@ -31,7 +33,7 @@ pub(crate) struct Entry { pub title: String, pub url: String, #[serde(default)] 
 struct AdSettings { enabled: bool, exceptions: Vec<String>, custom:std::collections::HashMap<String,Vec<String>> }
 impl Default for AdSettings { fn default()->Self { Self{enabled:true,exceptions:Vec::new(),custom:Default::default()} } }
 fn default_shortcuts()->Vec<Entry>{[("YouTube","https://www.youtube.com/"),("Roblox","https://www.roblox.com/"),("GitHub","https://github.com/"),("Google","https://www.google.com/")].iter().map(|(title,url)|Entry{title:title.to_string(),url:url.to_string(),folder:String::new(),visited:0,pinned:false}).collect()}
-fn default_sidebar()->Vec<String>{["quick","bookmarks","history","ads","chat","private","lock_browser","donate","settings"].iter().map(|s|s.to_string()).collect()}
+fn default_sidebar()->Vec<String>{["quick","bookmarks","history","ads","chat","private","lock_browser","telegram","donate","settings"].iter().map(|s|s.to_string()).collect()}
 #[derive(Clone, Serialize, Deserialize)]
 struct SessionTab { title:String, url:String, #[serde(default)] pinned:bool, #[serde(default)] muted:bool, #[serde(default)] favicon:String }
 impl SessionTab {
@@ -273,14 +275,36 @@ fn attach_accelerators(view:&WebView,proxy:EventLoopProxy<Msg>){
     }}));let mut token=0;let _=unsafe{controller.add_AcceleratorKeyPressed(&handler,&mut token)};
 }
 
+// Add a real native item only for non-editable selected text. Do not send text until clicked.
+fn attach_translate_menu(view:&WebView,id:u64,generation:u64,proxy:EventLoopProxy<Msg>)->windows::core::Result<()> {
+    let web=view.webview().cast::<ICoreWebView2_11>()?;
+    let env=view.environment().cast::<ICoreWebView2Environment9>()?;
+    let item=unsafe{env.CreateContextMenuItem(w!("Перевести в Google Translate"),None::<&IStream>,COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND)?};
+    let selected=Rc::new(RefCell::new(String::new()));let current=selected.clone();
+    let clicked=webview2_com::CustomItemSelectedEventHandler::create(Box::new(move|_,_|{let text=std::mem::take(&mut *current.borrow_mut());if !text.is_empty(){let _=proxy.send_event(Msg::TranslateSelection(id,generation,text));}Ok(())}));
+    let mut click_token=0;unsafe{item.add_CustomItemSelected(&clicked,&mut click_token)?;}
+    let handler=webview2_com::ContextMenuRequestedEventHandler::create(Box::new(move|_,args|{let Some(args)=args else{return Ok(())};selected.borrow_mut().clear();unsafe{
+        let target=args.ContextMenuTarget()?;let mut has=Default::default();let mut editable=Default::default();target.HasSelection(&mut has)?;target.IsEditable(&mut editable)?;
+        if !has.as_bool()||editable.as_bool(){return Ok(())}
+        let mut raw=PWSTR::null();target.SelectionText(&mut raw)?;if raw.is_null(){return Ok(())}let text=take_pwstr(raw);let text:String=text.trim().chars().take(2000).collect();if text.is_empty(){return Ok(())}
+        let items=args.MenuItems()?;let mut count=0;items.Count(&mut count)?;items.InsertValueAtIndex(count,&item)?;*selected.borrow_mut()=text;
+    }Ok(())}));let mut token=0;unsafe{web.add_ContextMenuRequested(&handler,&mut token)}
+}
+// Auxiliary surfaces cannot initiate downloads: open a preview as a full tab for that.
+fn deny_aux_downloads(view:&WebView)->windows::core::Result<()> {
+    let web=view.webview().cast::<ICoreWebView2_4>()?;
+    let handler=webview2_com::DownloadStartingEventHandler::create(Box::new(move|_,args|{if let Some(args)=args{unsafe{args.SetHandled(true)?;args.SetCancel(true)?;}}Ok(())}));let mut token=0;unsafe{web.add_DownloadStarting(&handler,&mut token)}
+}
 #[derive(Deserialize)]
 struct Command { action: String, #[serde(default)] value: String, #[serde(default)] id: u64 }
 #[derive(Debug)]
-enum Msg { PipResult(u64,u64,String), UpdateChecked(Result<Option<crate::updater::Release>,String>), UpdateProgress(u8), UpdateReady(Result<crate::updater::Staged,String>), Favicon(u64,u64,String,String,String), PageFocus(u64,u64), FullscreenChanged(u64,u64), Ui(String), Loaded(u64, u64, String), Title(u64, u64, String), Popup(String, bool), Link(u64,u64,String,bool,String), Language(u64,u64,String,String), OAuth(Result<(String,String,String,String),String>), ExtensionChanged(String), DownloadChanged, DownloadDialog, DownloadSecurity, DownloadStarted(u64), CrxRequest(String), CrxReady(Result<crate::extensions::Package,String>), FiltersReady(Vec<u8>,usize), Cosmetic(u64,u64,String,Vec<String>,Vec<String>), Pick(u64,u64,String,String,String) }
+enum Msg { PipResult(u64,u64,String), UpdateChecked(Result<Option<crate::updater::Release>,String>), UpdateProgress(u8), UpdateReady(Result<crate::updater::Staged,String>), Favicon(u64,u64,String,String,String), PageFocus(u64,u64), FullscreenChanged(u64,u64), Ui(String), Loaded(u64, u64, String), Title(u64, u64, String), Popup(u64,u64,String), PreviewLink(u64,u64,String,String), PreviewLoaded, TranslateSelection(u64,u64,String), Link(u64,u64,String,bool,String), Language(u64,u64,String,String), OAuth(Result<(String,String,String,String),String>), ExtensionChanged(String), DownloadChanged, DownloadDialog, DownloadSecurity, DownloadStarted(u64), CrxRequest(String), CrxReady(Result<crate::extensions::Package,String>), FiltersReady(Vec<u8>,usize), Cosmetic(u64,u64,String,Vec<String>,Vec<String>), Pick(u64,u64,String,String,String) }
 struct Tab { favicon:String, favicon_uri:String, opener: Option<u64>, id: u64, url: String, title: String, view: Option<WebView>, used: Instant, pinned: bool, generation: u64, muted: bool, audible: bool, guard: Rc<Cell<bool>>, media_guard: Rc<Cell<bool>>, visible: Cell<bool>, low: Cell<bool>, suspend_requested: Rc<Cell<bool>> }
 #[derive(Serialize)]
 struct TabUi { favicon:String, id: u64, title: String, url: String, sleeping: bool, pinned: bool, muted: bool, audible: bool }
+struct LinkPreview { view:WebView, source:u64, original:String, rect:Cell<[i32;4]>, pinned:bool }
 struct Browser {
+    translator:Option<WebView>, preview:Option<LinkPreview>,
     update_phase:String, update_status:String, update_offer:Option<crate::updater::Release>, update_staged:Option<crate::updater::Staged>, update_busy:bool, update_percent:u8, update_exit:bool,
     tabs: Vec<Tab>, active: u64, next: u64, shell: WebView, context: WebContext, _shell_context: WebContext, extension_view: Option<WebView>, extensions: Rc<RefCell<Vec<ICoreWebView2BrowserExtension>>>, downloads_live: Rc<RefCell<Vec<ActiveDownload>>>, download_settings: Rc<RefCell<(String,bool)>>, download_dialogs:DownloadDialogs, download_reviews:DownloadTypeReviews, active_download_review:Option<DownloadTypeReview>, consent: Option<(u64,String,String,windows_future::IAsyncOperation<windows::Security::Credentials::UI::UserConsentVerificationResult>)>,
     profile: Profile, file: PathBuf, window: Window, proxy: EventLoopProxy<Msg>, panel: String, theme_policy:Rc<RefCell<ThemePolicy>>,
@@ -307,6 +331,7 @@ fn address(s: &str) -> Option<String> {
     }
     let mut u = Url::parse("https://www.google.com/search").ok()?; u.query_pairs_mut().append_pair("q", s).append_pair("udm","14"); Some(u.to_string())
 }
+fn safe_preview_url(s:&str)->bool{ s.len()<=8192 && web_url(s) && Url::parse(s).map(|u|u.username().is_empty()&&u.password().is_none()).unwrap_or(false) }
 fn translation_url(s:&str,automatic:bool)->Option<String>{
     let source=Url::parse(s).ok()?;let h=source.host_str()?;
     if !web_url(s)||!source.username().is_empty()||source.password().is_some()||h=="translate.google.com"||h.ends_with(".translate.goog")||h=="translate.goog"||h=="localhost"||!h.contains('.')||h.parse::<std::net::IpAddr>().is_ok(){return None;}
@@ -324,6 +349,11 @@ fn content_bounds(window:&Window,left:f64,right:f64)->Rect{
 }
 fn chat_bounds(window:&Window)->Rect{
     let size=window.inner_size();let scale=window.scale_factor();let w=((size.width as f64/scale)*0.43).clamp(300.0,480.0);let left=(size.width as f64/scale-w).max(0.0);content_bounds(window,left,0.0)
+}
+fn translator_bounds(window:&Window)->Rect{
+    let size=window.inner_size();let scale=window.scale_factor();let w=((size.width as f64/scale)*0.43).clamp(300.0,480.0);let x=((size.width as f64/scale-w).max(0.0)*scale).round() as u32;
+    let y=((TOP+TRANSLATOR_HEADER)*scale).round() as u32;
+    Rect{position:PhysicalPosition::new(x as i32,y as i32).into(),size:PhysicalSize::new(size.width.saturating_sub(x).max(1),size.height.saturating_sub(y).max(1)).into()}
 }
 impl Browser {
 
@@ -515,18 +545,60 @@ impl Browser {
     fn launch_private(&mut self){if self.last_private.map(|t|t.elapsed()<Duration::from_secs(1)).unwrap_or(false){return;}self.last_private=Some(Instant::now());match std::env::current_exe().and_then(|p|std::process::Command::new(p).arg("--incognito").spawn()){Ok(_)=>{},Err(e)=>self.status=format!("Не удалось открыть инкогнито: {e}")}}
     fn toggle_chat(&mut self){
         if self.chat_open{self.chat_open=false;return;}
+        self.translator.take();
         if self.chat.is_none(){
             let b=WebViewBuilder::new_with_web_context(&mut self.context).with_browser_extensions_enabled(!self.private).with_incognito(self.private).with_bounds(chat_bounds(&self.window)).with_visible(false).with_focused(false).with_background_color(theme_background(&self.profile.theme)).with_url("about:blank").with_navigation_handler(|u|web_url(&u)||u=="about:blank"||external_uri(&u));
             match b.build_as_child(&self.window){Ok(v)=>{allow_native_drop(&v,true);configure_view(&v,&self.profile.theme,!self.private&&self.profile.password_save);attach_page_theme(&v,self.theme_policy.clone(),"https://chatgpt.com/");let _=v.load_url("https://chatgpt.com/");let _=attach_downloads(&v,0,self.downloads_live.clone(),self.download_settings.clone(),self.download_dialogs.clone(),self.download_reviews.clone(),self.proxy.clone());attach_accelerators(&v,self.proxy.clone());self.chat=Some(v)},Err(e)=>{self.status=format!("ChatGPT: {e}");return;}}
         }
         self.chat_open=true;
     }
+    fn valid_aux_source(&self,id:u64,generation:u64)->bool {
+        !self.locked&&!self.modal_open&&self.is_foreground()&&self.active==id&&self.tabs.iter().any(|t|t.id==id&&t.generation==generation&&t.view.is_some())
+    }
+    fn show_translator(&mut self,text:&str){
+        let mut url=Url::parse("https://translate.google.com/").expect("constant URL");
+        let selected:String=text.trim().chars().take(2000).collect();
+        {let mut q=url.query_pairs_mut();q.append_pair("sl","auto").append_pair("tl","ru").append_pair("op","translate");if !selected.is_empty(){q.append_pair("text",&selected);}}
+        let url=url.to_string();self.chat_open=false;self.panel.clear();self.chrome_edit=false;self.browser_fullscreen=false;self.leave_video_fullscreen();
+        if self.translator.is_none(){
+            let builder=WebViewBuilder::new_with_web_context(&mut self.context).with_browser_extensions_enabled(!self.private).with_incognito(self.private).with_bounds(translator_bounds(&self.window)).with_visible(false).with_focused(false).with_background_color(theme_background(&self.profile.theme)).with_url("about:blank")
+                .with_navigation_handler(|u|u=="about:blank"||Url::parse(&u).map(|p|p.scheme()=="https"&&matches!(p.host_str(),Some("translate.google.com"|"consent.google.com"))&&p.username().is_empty()&&p.password().is_none()).unwrap_or(false))
+                .with_new_window_req_handler(|_,_|NewWindowResponse::Deny);
+            match builder.build_as_child(&self.window){Ok(v)=>{allow_native_drop(&v,false);configure_view(&v,&self.profile.theme,false);if deny_aux_downloads(&v).is_err(){self.status="Не удалось защитить окно перевода".into();return}attach_page_theme(&v,self.theme_policy.clone(),&url);self.translator=Some(v)},Err(e)=>{self.status=format!("Google Translate: {e}");return;}}
+        }
+        if let Some(v)=&self.translator{if let Err(e)=v.load_url(&url){self.status=format!("Google Translate: {e}");}}
+    }
+    fn preview_rect(&self)->Option<[i32;4]>{let p=self.preview.as_ref()?;let size=self.window.inner_size();let scale=self.window.scale_factor();let r=crate::patch_logic::clamp_preview(p.rect.get(),(size.width as f64/scale) as i32,(size.height as f64/scale) as i32,if self.profile.sidebar_hidden{0}else{SIDE as i32},TOP as i32);p.rect.set(r);Some(r)}
+    fn preview_visible(&self)->bool{self.preview.as_ref().map(|p| (p.pinned||p.source==self.active)&&!self.locked&&!self.modal_open&&self.active_download_review.is_none()&&!self.browser_fullscreen&&self.video_fullscreen.is_none()&&self.panel.is_empty()&&self.tabs[self.index()].view.is_some()).unwrap_or(false)}
+    fn preview_ui(&self)->serde_json::Value {if !self.preview_visible(){return serde_json::Value::Null}let Some(p)=&self.preview else{return serde_json::Value::Null};serde_json::json!({"rect":self.preview_rect(),"pinned":p.pinned,"host":host(&p.view.url().ok().filter(|u|safe_preview_url(u)).unwrap_or_else(||p.original.clone()))})}
+    fn sync_preview(&self){let _=self.shell.evaluate_script(&format!("window.renderLinkPreview && window.renderLinkPreview({});",self.preview_ui()));}
+    fn open_preview_link(&mut self,id:u64,generation:u64,url:String,request:String){
+        if !self.valid_aux_source(id,generation)||!safe_preview_url(&url){return}
+        if self.browser_fullscreen||self.video_fullscreen.is_some(){return}
+        self.status.clear();self.acknowledge_link(id,generation,&request);self.preview.take();self.panel.clear();
+        let site=Rc::new(RefCell::new(url.clone()));let nav_site=site.clone();let preview_proxy=self.proxy.clone();
+        let builder=WebViewBuilder::new_with_web_context(&mut self.context).with_browser_extensions_enabled(!self.private).with_incognito(self.private).with_bounds(bounds(&self.window,false,false)).with_visible(false).with_focused(false).with_background_color(theme_background(&self.profile.theme)).with_url("about:blank")
+            .with_navigation_handler(move|u|{let ok=u=="about:blank"||safe_preview_url(&u);if ok{*nav_site.borrow_mut()=u;}ok}).with_new_window_req_handler(|_,_|NewWindowResponse::Deny)
+            .with_on_page_load_handler(move|event,_|{if matches!(event,PageLoadEvent::Finished){let _=preview_proxy.send_event(Msg::PreviewLoaded);}});
+        match builder.build_as_child(&self.window){Ok(v)=>{
+            allow_native_drop(&v,false);configure_view(&v,&self.profile.theme,false);attach_page_theme(&v,self.theme_policy.clone(),&url);
+            if deny_aux_downloads(&v).is_err(){self.status="Не удалось защитить окно просмотра".into();self.refresh();self.notify();return}
+            if attach_ad_filter(&v,self.ad_settings.clone(),site,self.blocked.clone(),self.ad_engine.clone()).is_err(){self.status="Не удалось подключить блокировку рекламы к просмотру".into();self.refresh();self.notify();return}
+            if let Ok(a)=v.webview().cast::<ICoreWebView2_8>(){let _=unsafe{a.SetIsMuted(true)};}
+            if let Err(e)=v.load_url(&url){self.status=format!("Быстрый просмотр: {e}");self.refresh();self.notify();return}
+            let size=self.window.inner_size();let scale=self.window.scale_factor();let w=(size.width as f64/scale) as i32;let h=(size.height as f64/scale) as i32;
+            self.preview=Some(LinkPreview{view:v,source:id,original:url,rect:Cell::new([(w-640)/2,(h-460)/2,640,460]),pinned:false});
+        },Err(e)=>{self.status=format!("Быстрый просмотр: {e}");}}
+        self.refresh();if !self.status.is_empty(){self.notify();}
+    }
+    fn close_preview(&mut self){self.preview.take();self.refresh();self.focus_page();}
+    fn open_preview_tab(&mut self){if self.tabs.len()>=MAX_TABS{self.status="Достигнут лимит вкладок".into();return}if let Some(p)=self.preview.take(){let u=p.view.url().ok().filter(|u|safe_preview_url(u)).unwrap_or(p.original);let parent=if self.tabs.iter().any(|t|t.id==p.source){p.source}else{self.active};self.add_with_opener(u,Some(parent));self.dirty=true;}}
     fn update_ads(&mut self){*self.ad_settings.borrow_mut()=self.profile.ad.clone();let i=self.index();if let Some(v)=&self.tabs[i].view{let _=v.reload();}self.dirty=true;}
     fn drawer(&self)->bool{matches!(self.panel.as_str(),"history"|"bookmarks"|"quick"|"ads"|"downloads")}
 
     fn root(&self)->&std::path::Path{self.file.parent().unwrap_or(std::path::Path::new("."))}
     fn lock_path(&self)->PathBuf{self.file.with_file_name("browser-lock.json")}
-    fn update_lock_state(&mut self){let (enabled,locked)=crate::lock::state(&self.lock_path());let changed=self.locked!=locked||self.lock_enabled!=enabled;self.lock_enabled=enabled;self.locked=locked;if changed{if locked{for t in &self.tabs{if let Some(v)=&t.view{if t.media_guard.get(){let _=v.evaluate_script("if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});");}}}self.leave_video_fullscreen();self.browser_fullscreen=false;self.set_native_fullscreen();self.cancel_download_type_reviews();self.panel.clear();self.consent=None;self.download_notice=None;self.overlay_rects.clear();self.modal_open=false;}else{self.wake();}self.refresh();}}
+    fn update_lock_state(&mut self){let (enabled,locked)=crate::lock::state(&self.lock_path());let changed=self.locked!=locked||self.lock_enabled!=enabled;self.lock_enabled=enabled;self.locked=locked;if changed{if locked{self.translator.take();self.preview.take();for t in &self.tabs{if let Some(v)=&t.view{if t.media_guard.get(){let _=v.evaluate_script("if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{});");}}}self.leave_video_fullscreen();self.browser_fullscreen=false;self.set_native_fullscreen();self.cancel_download_type_reviews();self.panel.clear();self.consent=None;self.download_notice=None;self.overlay_rects.clear();self.modal_open=false;}else{self.wake();}self.refresh();}}
     fn play_tab_sound(&self, opening:bool) {
         if !self.locked&&self.profile.tab_sounds {crate::sounds::play(&self.profile.sound_pack,opening,self.profile.sound_volume,self.root());}
     }
@@ -569,7 +641,7 @@ impl Browser {
         let (password_count,logins,vault_error)=if !self.private && self.panel=="passwords" {match vault::info(&self.vault_path(),&t.url){Ok((n,l))=>(n,l,String::new()),Err(e)=>(0,Vec::new(),e)}}else{(0,Vec::new(),String::new())};
         let entries=if !self.private&&self.panel=="passwords"{vault::list(&self.vault_path()).unwrap_or_default()}else{Vec::new()};
         let (google,_yandex)=oauth::available(&self.file.with_file_name("oauth.json"));
-        let data = serde_json::json!({"updateVersion":env!("CARGO_PKG_VERSION"),"updateKeyReady":crate::updater::key_ready(),"updatePhase":self.update_phase,"updateStatus":self.update_status,"updateOffer":self.update_offer.as_ref().map(|r|r.version.as_str()),"updateNotes":self.update_offer.as_ref().map(|r|r.notes.as_str()),"updateSize":self.update_offer.as_ref().map(|r|r.size),"updatePercent":self.update_percent,"updateSigned":self.update_staged.as_ref().map(|r|r.signed).unwrap_or(false),"updateAuto":self.profile.update_auto,"updateAutoDownload":self.profile.update_download,"vaultEntries":entries,"siteTheme":self.profile.site_theme,"siteExcluded":self.profile.site_exceptions.contains(&host(&t.url)),"siteForced":self.theme_policy.borrow().force_for(&t.url),"siteThemeHost":host(&t.url),"animations":self.profile.animations,"displayName":self.profile.display_name,"avatar":self.profile.avatar,"provider":self.profile.provider,"googleOAuth":google,"yandexOAuth":false,"oauthBusy":self.oauth_busy,"secondary":self.secondary,"tabs":tabs,"active":self.active,"panel":self.panel,"status":self.status,"autoSleep":self.profile.auto_sleep,"memoryMode":self.profile.memory_mode,"theme":self.profile.theme,"startupAnimation":self.profile.startup_animation,"autostartRegistered":self.autostart_registered,"startupMinimized":self.profile.startup_minimized,"restoreSession":self.profile.restore_session,"passwordSave":self.profile.password_save,"closed":if self.panel=="history" {self.profile.closed.as_slice()}else{&[]},"history":if self.panel=="history" {self.profile.history.as_slice()}else{&[]},"bookmarks":if self.panel=="bookmarks"||self.panel=="settings" {self.profile.bookmarks.as_slice()}else{&[]},"passwordCount":password_count,"logins":logins,"vaultError":vault_error,"back":back,"forward":forward,"live":self.tabs.iter().filter(|t|t.view.is_some()).count(),"starred":self.profile.bookmarks.iter().any(|e|e.url==t.url),"shortcuts":self.profile.shortcuts,"sidebar":self.profile.sidebar,"sidebarHidden":self.profile.sidebar_hidden,"private":self.private,"chatOpen":self.chat_open,"adEnabled":self.profile.ad.enabled,"adSite":allowed_ad(&self.profile.ad,&host(&t.url)),"adHost":host(&t.url),"blocked":self.blocked.get(),"adError":self.ad_errors,"adListCount":self.ad_list_count,"adUpdating":self.ad_updating,"adCustomCount":self.profile.ad.custom.get(&host(&t.url)).map(Vec::len).unwrap_or(0),"tabSounds":self.profile.tab_sounds,"soundPack":self.profile.sound_pack,"soundVolume":self.profile.sound_volume,"userSoundOpen":crate::sounds::user_ready(self.root(),true),"userSoundClose":crate::sounds::user_ready(self.root(),false),"lockEnabled":self.lock_enabled,"downloadNotice":self.notice_record(),"downloadDir":self.profile.download_dir,"askDownload":self.profile.ask_download,"downloads":if self.panel=="downloads" {self.download_list()}else{Vec::new()},"extensions":if self.panel=="settings" {self.extension_list()}else{Vec::new()},"downloadCount":self.downloads_live.borrow().iter().filter(|d|matches!(d.record.state.as_str(),"loading"|"verifying"|"interrupted")).count(),"googleEmail":self.profile.google_email,"autoTranslate":self.profile.auto_translate_sites.contains(&host(&t.url))});
+        let data = serde_json::json!({"updateVersion":env!("CARGO_PKG_VERSION"),"updateKeyReady":crate::updater::key_ready(),"updatePhase":self.update_phase,"updateStatus":self.update_status,"updateOffer":self.update_offer.as_ref().map(|r|r.version.as_str()),"updateNotes":self.update_offer.as_ref().map(|r|r.notes.as_str()),"updateSize":self.update_offer.as_ref().map(|r|r.size),"updatePercent":self.update_percent,"updateSigned":self.update_staged.as_ref().map(|r|r.signed).unwrap_or(false),"updateAuto":self.profile.update_auto,"updateAutoDownload":self.profile.update_download,"vaultEntries":entries,"siteTheme":self.profile.site_theme,"siteExcluded":self.profile.site_exceptions.contains(&host(&t.url)),"siteForced":self.theme_policy.borrow().force_for(&t.url),"siteThemeHost":host(&t.url),"animations":self.profile.animations,"displayName":self.profile.display_name,"avatar":self.profile.avatar,"provider":self.profile.provider,"googleOAuth":google,"yandexOAuth":false,"oauthBusy":self.oauth_busy,"secondary":self.secondary,"tabs":tabs,"active":self.active,"panel":self.panel,"status":self.status,"autoSleep":self.profile.auto_sleep,"memoryMode":self.profile.memory_mode,"theme":self.profile.theme,"startupAnimation":self.profile.startup_animation,"autostartRegistered":self.autostart_registered,"startupMinimized":self.profile.startup_minimized,"restoreSession":self.profile.restore_session,"passwordSave":self.profile.password_save,"closed":if self.panel=="history" {self.profile.closed.as_slice()}else{&[]},"history":if self.panel=="history" {self.profile.history.as_slice()}else{&[]},"bookmarks":if self.panel=="bookmarks"||self.panel=="settings" {self.profile.bookmarks.as_slice()}else{&[]},"passwordCount":password_count,"logins":logins,"vaultError":vault_error,"back":back,"forward":forward,"live":self.tabs.iter().filter(|t|t.view.is_some()).count(),"starred":self.profile.bookmarks.iter().any(|e|e.url==t.url),"shortcuts":self.profile.shortcuts,"sidebar":self.profile.sidebar,"sidebarHidden":self.profile.sidebar_hidden,"private":self.private,"chatOpen":self.chat_open,"translatorOpen":self.translator.is_some(),"preview":self.preview_ui(),"adEnabled":self.profile.ad.enabled,"adSite":allowed_ad(&self.profile.ad,&host(&t.url)),"adHost":host(&t.url),"blocked":self.blocked.get(),"adError":self.ad_errors,"adListCount":self.ad_list_count,"adUpdating":self.ad_updating,"adCustomCount":self.profile.ad.custom.get(&host(&t.url)).map(Vec::len).unwrap_or(0),"tabSounds":self.profile.tab_sounds,"soundPack":self.profile.sound_pack,"soundVolume":self.profile.sound_volume,"userSoundOpen":crate::sounds::user_ready(self.root(),true),"userSoundClose":crate::sounds::user_ready(self.root(),false),"lockEnabled":self.lock_enabled,"downloadNotice":self.notice_record(),"downloadDir":self.profile.download_dir,"askDownload":self.profile.ask_download,"downloads":if self.panel=="downloads" {self.download_list()}else{Vec::new()},"extensions":if self.panel=="settings" {self.extension_list()}else{Vec::new()},"downloadCount":self.downloads_live.borrow().iter().filter(|d|matches!(d.record.state.as_str(),"loading"|"verifying"|"interrupted")).count(),"googleEmail":self.profile.google_email,"autoTranslate":self.profile.auto_translate_sites.contains(&host(&t.url))});
         let _ = self.shell.evaluate_script(&format!("window.renderZ && window.renderZ({});", data));
     }
     fn is_foreground(&self)->bool{
@@ -580,12 +652,13 @@ impl Browser {
         #[link(name="user32")]extern "system"{fn GetFocus()->isize;fn IsChild(parent:isize,child:isize)->i32;}
         let current=unsafe{GetFocus()};
         let owns=|v:&WebView|{let h=v.hwnd().0 as isize;current==h||unsafe{IsChild(h,current)}!=0};
-        self.tabs[self.index()].view.as_ref().map(&owns).unwrap_or(false)||self.chat_open&&self.chat.as_ref().map(owns).unwrap_or(false)
+        self.tabs[self.index()].view.as_ref().map(&owns).unwrap_or(false)||self.chat_open&&self.chat.as_ref().map(&owns).unwrap_or(false)||self.translator.as_ref().map(&owns).unwrap_or(false)||self.preview.as_ref().filter(|_|self.preview_visible()).map(|p|owns(&p.view)).unwrap_or(false)
     }
     fn focus_page(&self){
         if self.locked||self.modal_open||self.active_download_review.is_some()||self.chrome_edit||!self.panel.is_empty()||!self.is_foreground(){return}
         #[link(name="user32")]extern "system"{fn GetFocus()->isize;fn IsChild(parent:isize,child:isize)->i32;}
         if self.chat_open{if let Some(v)=&self.chat{let h=v.hwnd().0 as isize;let current=unsafe{GetFocus()};if current==h||unsafe{IsChild(h,current)}!=0{return}}}
+        for v in self.translator.iter().chain(self.preview.as_ref().filter(|_|self.preview_visible()).map(|p|&p.view)){let h=v.hwnd().0 as isize;let current=unsafe{GetFocus()};if current==h||unsafe{IsChild(h,current)}!=0{return}}
         if let Some(v)=&self.tabs[self.index()].view{let h=v.hwnd().0 as isize;let current=unsafe{GetFocus()};if current!=h&&unsafe{IsChild(h,current)}==0{let _=v.focus();}}
     }
     fn set_native_fullscreen(&self){
@@ -607,6 +680,8 @@ impl Browser {
         unsafe{let _=self.shell.controller().NotifyParentWindowPositionChanged();
             for t in &self.tabs{if let Some(v)=&t.view{let _=v.controller().NotifyParentWindowPositionChanged();}}
             if let Some(v)=&self.chat{let _=v.controller().NotifyParentWindowPositionChanged();}
+            if let Some(v)=&self.translator{let _=v.controller().NotifyParentWindowPositionChanged();}
+            if let Some(p)=&self.preview{let _=p.view.controller().NotifyParentWindowPositionChanged();}
         }
     }
     fn layout(&self) {
@@ -614,25 +689,36 @@ impl Browser {
         let full=!self.locked&&!self.modal_open&&self.active_download_review.is_none()&&page&&self.panel.is_empty()&&(self.browser_fullscreen||self.video_fullscreen==Some(self.active));
         if self.shell_hidden.replace(full)!=full{let _=self.shell.set_visible(!full);}
         let left=if self.profile.sidebar_hidden{0.0}else{SIDE};
-        let right=if self.chat_open{(self.window.inner_size().width as f64/self.window.scale_factor()*0.43).clamp(300.0,480.0)}else{0.0};
+        let right=if self.chat_open||self.translator.is_some(){(self.window.inner_size().width as f64/self.window.scale_factor()*0.43).clamp(300.0,480.0)}else{0.0};
         // The local shell occupies the whole parent. Native remote surfaces occupy disjoint rectangles above it.
         let _=self.shell.set_bounds(bounds(&self.window,true,true));
         for t in &self.tabs{if let Some(v)=&t.view{let visible=!self.locked&&page&&t.id==self.active;if visible{let _=v.set_bounds(if full{bounds(&self.window,false,true)}else{content_bounds(&self.window,left,right)});if let Ok(w)=v.webview().cast::<ICoreWebView2_3>(){if t.suspend_requested.replace(false){let _=unsafe{w.Resume()};}}if t.low.get(){if v.set_memory_usage_level(MemoryUsageLevel::Normal).is_ok(){t.low.set(false);}}}if t.visible.replace(visible)!=visible{if !visible{allow_native_drop(v,false);}let _=v.set_visible(visible);if visible{allow_native_drop(v,true);}}#[link(name="user32")]extern "system"{fn EnableWindow(h:isize,enable:i32)->i32;}unsafe{EnableWindow(v.hwnd().0 as isize,if self.modal_open{0}else{1});}}}
         if let Some(v)=&self.chat{let _=v.set_bounds(chat_bounds(&self.window));let _=v.set_visible(self.chat_open&&!self.locked&&!full);#[link(name="user32")]extern "system"{fn EnableWindow(h:isize,enable:i32)->i32;}unsafe{EnableWindow(v.hwnd().0 as isize,if self.modal_open{0}else{1});}}
+        if let Some(v)=&self.translator{let _=v.set_bounds(translator_bounds(&self.window));let _=v.set_visible(!self.locked&&!full&&self.panel.is_empty());#[link(name="user32")]extern "system"{fn EnableWindow(h:isize,enable:i32)->i32;}unsafe{EnableWindow(v.hwnd().0 as isize,if self.modal_open{0}else{1});}}
+        if let Some(p)=&self.preview{
+            let show=self.preview_visible();let _=p.view.set_visible(show);
+            if show{if let Some([x,y,w,h])=self.preview_rect(){let scale=self.window.scale_factor();let px=|n:i32|(n as f64*scale).round() as i32;
+                let _=p.view.set_bounds(Rect{position:PhysicalPosition::new(px(x+6),px(y+36)).into(),size:PhysicalSize::new(px((w-12).max(1)).max(1) as u32,px((h-42).max(1)).max(1) as u32).into()});
+                #[link(name="user32")]extern "system"{fn SetWindowPos(hwnd:isize,after:isize,x:i32,y:i32,cx:i32,cy:i32,flags:u32)->i32;}unsafe{SetWindowPos(p.view.hwnd().0 as isize,0,0,0,0,0,0x0013);}
+            }}
+        }
         if !full{self.clip_shell(!self.locked&&page && (self.panel.is_empty()||drawer),drawer,left,right);}
         self.notify_webview_positions();
+        if self.preview.is_some(){self.sync_preview();}
     }
     fn clip_shell(&self,page:bool,drawer:bool,left:f64,right:f64){
         #[link(name="user32")]extern "system"{fn SetWindowRgn(hwnd:isize,rgn:isize,redraw:i32)->i32;fn SetWindowPos(hwnd:isize,after:isize,x:i32,y:i32,cx:i32,cy:i32,flags:u32)->i32;}
         #[link(name="gdi32")]extern "system"{fn CreateRectRgn(l:i32,t:i32,r:i32,b:i32)->isize;fn CombineRgn(dest:isize,a:isize,b:isize,mode:i32)->i32;fn DeleteObject(obj:isize)->i32;}
         let hwnd=self.shell.hwnd().0 as isize;let size=self.window.inner_size();let scale=self.window.scale_factor();let w=size.width as i32;let h=size.height as i32;let px=|n:f64|(n*scale).round() as i32;
         unsafe {
-            if !self.locked&&(page||self.chat_open) {
+            if !self.locked&&(page||right>0.0) {
                 // The shell remains full-sized, but only visible UI regions occlude the remote view.
                 let top=px(TOP).min(h);let rgn=CreateRectRgn(0,0,w,if page{top}else{h});
                 if rgn!=0 {
                     if page {let side=CreateRectRgn(0,top,px(left+if drawer{DRAWER}else{0.0}).min(w),h);if side!=0{CombineRgn(rgn,rgn,side,2);DeleteObject(side);}}
-                    else if self.chat_open {let hole=CreateRectRgn((w-px(right)).max(0),top,w,h);if hole!=0{CombineRgn(rgn,rgn,hole,4);DeleteObject(hole);}}
+                    else if right>0.0 {let hole_top=if self.translator.is_some(){px(TOP+TRANSLATOR_HEADER).min(h)}else{top};let hole=CreateRectRgn((w-px(right)).max(0),hole_top,w,h);if hole!=0{CombineRgn(rgn,rgn,hole,4);DeleteObject(hole);}}
+                    if page&&self.translator.is_some(){let q=CreateRectRgn((w-px(right)).max(0),top,w,px(TOP+TRANSLATOR_HEADER).min(h));if q!=0{CombineRgn(rgn,rgn,q,2);DeleteObject(q);}}
+                    if self.preview_visible(){if let Some([x,y,w,h])=self.preview_rect(){for [l,t,r,b] in [[x,y,x+w,y+36],[x,y+36,x+6,y+h],[x+w-6,y+36,x+w,y+h],[x,y+h-6,x+w,y+h]]{let q=CreateRectRgn(px(l as f64),px(t as f64),px(r as f64),px(b as f64));if q!=0{CombineRgn(rgn,rgn,q,2);DeleteObject(q);}}}}
                     for [x,y,r,b] in &self.overlay_rects{let q=CreateRectRgn(px(*x as f64).max(0),px(*y as f64).max(0),px(*r as f64).min(w),px(*b as f64).min(h));if q!=0{CombineRgn(rgn,rgn,q,2);DeleteObject(q);}}
                     if self.download_notice.is_some(){let popup=CreateRectRgn((w-px(372.0)).max(0),px(TOP+4.0),w-px(12.0),px(TOP+214.0).min(h));if popup!=0{CombineRgn(rgn,rgn,popup,2);DeleteObject(popup);}}
                     if SetWindowRgn(hwnd,rgn,1)==0{DeleteObject(rgn);}
@@ -684,9 +770,9 @@ impl Browser {
             .with_initialization_script(LINK_ROUTING)
             .with_initialization_script(MEMORY_GUARD)
             .with_initialization_script_for_main_only(VIDEO_PIP,false)
-            .with_ipc_handler(move|req|{let body=req.body();if body.len()>8192{return}if let Ok((mode,url,protect))=serde_json::from_str::<(String,String,bool)>(body){if web_url(&url)&&(protect||url.as_str()==guard_site.borrow().as_str()){if mode=="z_memory_guard"{guard.set(protect);}else if mode=="z_media_guard"{media_guard.set(protect);}}return}if let Ok((mode,url,token,selector))=serde_json::from_str::<(String,String,String,String)>(body){if mode=="ad_pick"&&selector.len()<=1024&&web_url(&url){let _=link_proxy.send_event(Msg::Pick(id,generation,url,token,selector));}return}if let Ok((mode,url,request))=serde_json::from_str::<(String,String,String)>(body){if matches!(mode.as_str(),"window"|"background")&&web_url(&url)&&request.len()<=64&&request.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'){let _=link_proxy.send_event(Msg::Link(id,generation,url,mode=="background",request));}}})
+            .with_ipc_handler(move|req|{let body=req.body();if body.len()>8192{return}if let Ok((mode,url,protect))=serde_json::from_str::<(String,String,bool)>(body){if web_url(&url)&&(protect||url.as_str()==guard_site.borrow().as_str()){if mode=="z_memory_guard"{guard.set(protect);}else if mode=="z_media_guard"{media_guard.set(protect);}}return}if let Ok((mode,url,token,selector))=serde_json::from_str::<(String,String,String,String)>(body){if mode=="ad_pick"&&selector.len()<=1024&&web_url(&url){let _=link_proxy.send_event(Msg::Pick(id,generation,url,token,selector));}return}if let Ok((mode,url,request))=serde_json::from_str::<(String,String,String)>(body){if matches!(mode.as_str(),"window"|"background"|"preview")&&web_url(&url)&&request.len()<=64&&request.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'){let msg=if mode=="preview"{Msg::PreviewLink(id,generation,url,request)}else{Msg::Link(id,generation,url,mode=="background",request)};let _=link_proxy.send_event(msg);}}})
             .with_navigation_handler(move |u| {let ok=web_url(&u)||u=="about:blank"||external_uri(&u);if ok&&web_url(&u){nav_guard.set(true);nav_media_guard.set(true);*nav_site.borrow_mut()=u.clone();}ok})
-            .with_new_window_req_handler(move |u, _| { if external_uri(&u){return NewWindowResponse::Allow} if web_url(&u) { let _ = p3.send_event(Msg::Popup(u, false)); } NewWindowResponse::Deny })
+            .with_new_window_req_handler(move |u, _| { if external_uri(&u){return NewWindowResponse::Allow} if web_url(&u) { let _ = p3.send_event(Msg::Popup(id,generation,u)); } NewWindowResponse::Deny })
             .with_on_page_load_handler(move |event, url| { if matches!(event, PageLoadEvent::Finished) { let _ = p.send_event(Msg::Loaded(id,generation,url)); } })
             .with_document_title_changed_handler(move |title| { let _ = p2.send_event(Msg::Title(id,generation,title)); })
             .build_as_child(&self.window)?;
@@ -696,6 +782,7 @@ impl Browser {
         attach_page_theme(&view,self.theme_policy.clone(),&u);
         let _=attach_downloads(&view,id,self.downloads_live.clone(),self.download_settings.clone(),self.download_dialogs.clone(),self.download_reviews.clone(),self.proxy.clone());
         attach_accelerators(&view,self.proxy.clone());
+        let _=attach_translate_menu(&view,id,generation,self.proxy.clone());
         let focus_proxy=self.proxy.clone();let focus_handler=webview2_com::FocusChangedEventHandler::create(Box::new(move|_,_|{let _=focus_proxy.send_event(Msg::PageFocus(id,generation));Ok(())}));
         let mut focus_token=0;let _=unsafe{view.controller().add_GotFocus(&focus_handler,&mut focus_token)};
         let full_proxy=self.proxy.clone();let full_handler=webview2_com::ContainsFullScreenElementChangedEventHandler::create(Box::new(move|_,_|{let _=full_proxy.send_event(Msg::FullscreenChanged(id,generation));Ok(())}));
@@ -708,11 +795,14 @@ impl Browser {
         Ok(())
     }
     fn wake(&mut self) { let i=self.index(); if let Err(e)=self.create_view(i) { self.status=format!("Ошибка WebView2: {e}"); } }
-    fn add(&mut self, url: String) {
+    fn add(&mut self, url: String) { self.add_with_opener(url,None); }
+    fn add_with_opener(&mut self, url: String, opener: Option<u64>) {
         if self.tabs.len() >= MAX_TABS { self.status = "Достигнут лимит 100 вкладок".into(); return; }
         self.leave_video_fullscreen();self.chrome_edit=false;let i=self.index(); self.tabs[i].used=Instant::now();
+        if self.preview.as_ref().map(|p|!p.pinned).unwrap_or(false){self.preview.take();}
         let id=self.next; self.next+=1;
-        self.tabs.push(Tab {favicon_uri:String::new(),favicon:String::new(),opener:None,id,url,title:"Новая вкладка".into(),view:None,used:Instant::now(),pinned:false,generation:0,muted:false,audible:false,guard:Rc::new(Cell::new(true)),media_guard:Rc::new(Cell::new(true)),visible:Cell::new(false),low:Cell::new(false),suspend_requested:Rc::new(Cell::new(false))});
+        let at=crate::patch_logic::linked_position(self.tabs.iter().map(|t|(t.id,t.opener)),opener);
+        self.tabs.insert(at,Tab {favicon_uri:String::new(),favicon:String::new(),opener,id,url,title:"Новая вкладка".into(),view:None,used:Instant::now(),pinned:false,generation:0,muted:false,audible:false,guard:Rc::new(Cell::new(true)),media_guard:Rc::new(Cell::new(true)),visible:Cell::new(false),low:Cell::new(false),suspend_requested:Rc::new(Cell::new(false))});
         self.active=id; self.panel.clear(); self.wake(); self.play_tab_sound(true);
     }
     fn add_background(&mut self,url:String){
@@ -720,8 +810,7 @@ impl Browser {
         let opener=self.active;
         // Insert after the active tab and its contiguous background children.
         // Closing/reordering a child does not affect the selected tab ID.
-        let mut at=self.index()+1;
-        while at<self.tabs.len()&&self.tabs[at].opener==Some(opener){at+=1;}
+        let at=crate::patch_logic::linked_position(self.tabs.iter().map(|t|(t.id,t.opener)),Some(opener));
         let title=host(&url);self.tabs.insert(at,Tab {favicon_uri:String::new(),favicon:String::new(),opener:Some(opener),id,url,title,view:None,used:Instant::now(),pinned:false,generation:0,muted:false,audible:false,guard:Rc::new(Cell::new(true)),media_guard:Rc::new(Cell::new(true)),visible:Cell::new(false),low:Cell::new(false),suspend_requested:Rc::new(Cell::new(false))});
         self.play_tab_sound(true);
     }
@@ -733,6 +822,7 @@ impl Browser {
         configure_view(&self.shell,&self.profile.theme,false);
         for t in &self.tabs{if let Some(v)=&t.view{configure_view(v,&self.profile.theme,!self.private&&self.profile.password_save);let url=v.url().unwrap_or_else(|_|t.url.clone());apply_page_theme(&v.webview(),&policy,&url);}}
         if let Some(v)=&self.chat{configure_view(v,&self.profile.theme,!self.private&&self.profile.password_save);let url=v.url().unwrap_or_else(|_|"https://chatgpt.com/".into());apply_page_theme(&v.webview(),&policy,&url);}
+        for v in self.translator.iter().chain(self.preview.as_ref().map(|p|&p.view)){configure_view(v,&self.profile.theme,false);if let Ok(url)=v.url(){apply_page_theme(&v.webview(),&policy,&url);}}
     }
     fn acknowledge_link(&self,id:u64,generation:u64,request:&str){
         if let Some(v)=self.tabs.iter().find(|t|t.id==id&&t.generation==generation).and_then(|t|t.view.as_ref()){
@@ -755,7 +845,7 @@ impl Browser {
     }
     fn select(&mut self, id:u64) {
         if !self.tabs.iter().any(|t|t.id==id) {return;}
-        if self.active!=id{self.leave_video_fullscreen();}self.chrome_edit=false;let i=self.index(); self.tabs[i].used=Instant::now(); self.active=id;
+        if self.active!=id{self.leave_video_fullscreen();if self.preview.as_ref().map(|p|!p.pinned).unwrap_or(false){self.preview.take();}}self.chrome_edit=false;let i=self.index(); self.tabs[i].used=Instant::now(); self.active=id;
         let i=self.index(); self.tabs[i].used=Instant::now(); self.panel.clear(); self.wake();
     }
     fn try_transfer(&mut self,id:u64)->bool{
@@ -775,16 +865,16 @@ impl Browser {
     fn close(&mut self,id:u64) {
         if self.tab_downloading(id){self.status="Вкладка скачивает файл. Заверши или отмени загрузку перед закрытием.".into();return}
         if let Some(i)=self.tabs.iter().position(|t|t.id==id) {
-            if self.active==id{self.leave_video_fullscreen();self.chrome_edit=false;}let t=self.tabs.remove(i); if web_url(&t.url){self.profile.closed.insert(0,Entry{title:t.title,url:t.url,folder:i.to_string(),visited:now_ms(),pinned:t.pinned});self.profile.closed.truncate(50);} self.translated.retain(|(tab,_)|*tab!=id); self.play_tab_sound(false);
+            if self.active==id{self.leave_video_fullscreen();self.chrome_edit=false;}if self.preview.as_ref().map(|p|!p.pinned&&(p.source==id||self.active==id)).unwrap_or(false){self.preview.take();}let t=self.tabs.remove(i); let opener=t.opener; if web_url(&t.url){self.profile.closed.insert(0,Entry{title:t.title,url:t.url,folder:i.to_string(),visited:now_ms(),pinned:t.pinned});self.profile.closed.truncate(50);} self.translated.retain(|(tab,_)|*tab!=id); self.play_tab_sound(false);
             if self.tabs.is_empty() { let id=self.next; self.next+=1; self.tabs.push(Tab {favicon_uri:String::new(),favicon:String::new(),opener:None,id,url:HOME.into(),title:"Новая вкладка".into(),view:None,used:Instant::now(),pinned:false,generation:0,muted:false,audible:false,guard:Rc::new(Cell::new(true)),media_guard:Rc::new(Cell::new(true)),visible:Cell::new(false),low:Cell::new(false),suspend_requested:Rc::new(Cell::new(false))}); self.active=id; }
-            else if self.active==id { self.active=self.tabs[i.min(self.tabs.len()-1)].id; }
+            else if self.active==id { self.active=crate::patch_logic::close_target(self.tabs.iter().map(|t|t.id),opener,i).expect("nonempty tabs"); }
             self.panel.clear(); self.wake();
         }
     }
     fn navigate(&mut self, s:&str) {
         let Some(u)=address(s) else { self.status="Поддерживаются только HTTP и HTTPS".into(); return; };
         if u==HOME&&self.tab_downloading(self.active){self.status="Вкладка скачивает файл. Открой новую вкладку.".into();return}
-        self.leave_video_fullscreen();self.chrome_edit=false;self.panel.clear(); let i=self.index(); if let Some(v)=&self.tabs[i].view{let z=self.profile.zoom.get(&host(&u)).copied().unwrap_or(1.0);let _=unsafe{v.controller().SetZoomFactor(z)};} if self.tabs[i].url!=u{self.tabs[i].favicon.clear();self.tabs[i].favicon_uri.clear();self.tabs[i].title=if u==HOME{"Новая вкладка".into()}else{host(&u)};}self.tabs[i].url=u.clone(); self.tabs[i].used=Instant::now();
+        if self.preview.as_ref().map(|p|!p.pinned).unwrap_or(false){self.preview.take();}self.leave_video_fullscreen();self.chrome_edit=false;self.panel.clear(); let i=self.index(); if let Some(v)=&self.tabs[i].view{let z=self.profile.zoom.get(&host(&u)).copied().unwrap_or(1.0);let _=unsafe{v.controller().SetZoomFactor(z)};} if self.tabs[i].url!=u{self.tabs[i].favicon.clear();self.tabs[i].favicon_uri.clear();self.tabs[i].title=if u==HOME{"Новая вкладка".into()}else{host(&u)};}self.tabs[i].url=u.clone(); self.tabs[i].used=Instant::now();
         if u==HOME { self.tabs[i].guard.set(true);self.tabs[i].visible.set(false);self.tabs[i].low.set(false);self.tabs[i].suspend_requested.set(false);self.tabs[i].view.take(); self.tabs[i].audible=false; self.tabs[i].title="Новая вкладка".into(); }
         else if let Some(v)=&self.tabs[i].view { if let Err(e)=v.load_url(&u) { self.status=e.to_string(); } }
         else { self.tabs[i].title=u; self.wake(); }
@@ -900,7 +990,7 @@ impl Browser {
             "ui_overlay"=>{if let Ok(rects)=serde_json::from_str::<Vec<[i32;4]>>(&c.value){self.overlay_rects=rects.into_iter().filter(|r|r[2]>r[0]&&r[3]>r[1]&&r.iter().all(|v|(-100..=20000).contains(v))).take(8).collect();self.layout();}return},
             "extension_store"=>{let url=self.tabs[self.index()].url.clone();if let Some(id)=crate::extensions::store_page_id(&url){self.crx_request(id)}else{self.status="Открой страницу расширения в Chrome Web Store".into();self.notify();}return},
             "incognito"=>self.launch_private(),
-            "profile_settings"=>{self.chat_open=false;self.panel="settings".into();},
+            "profile_settings"=>{self.chat_open=false;self.translator.take();self.panel="settings".into();},
             "autostart"=>{if !self.private&&!self.secondary&&matches!(c.value.as_str(),"true"|"false"){
                 match crate::autostart::set(c.value=="true"){Ok(())=>{self.autostart_registered=c.value=="true";self.status=if self.autostart_registered{"Автозагрузка включена".into()}else{"Автозагрузка отключена".into()};},Err(e)=>{self.autostart_registered=crate::autostart::registered();self.status=e;}}
             }},
@@ -941,6 +1031,7 @@ impl Browser {
             "lock_setup"=>{if !self.private&&!self.secondary{let value=Zeroizing::new(c.value);if let Ok(v)=serde_json::from_str::<[String;2]>(&value){let v=Zeroizing::new(v);self.status=match crate::lock::setup(&self.lock_path(),&v[0],&v[1]){Ok(())=>"Пароль блокировки сохранён".into(),Err(e)=>e};self.update_lock_state();}}},
             "lock_disable"=>{if !self.private&&!self.secondary{let password=Zeroizing::new(c.value);self.status=match crate::lock::disable(&self.lock_path(),password.as_str()){Ok(())=>"Блокировка отключена".into(),Err(e)=>e};self.update_lock_state();}},
             "lock_browser"=>{match crate::lock::lock(&self.lock_path()){Ok(())=>{self.status.clear();self.update_lock_state();},Err(e)=>self.status=e}},
+            "telegram"=>self.add(TELEGRAM.into()),
             "donate"=>self.add(DONATE.into()),
             "chat"=>{self.panel.clear();self.toggle_chat();},
             "chat_tab"=>{self.chat_open=false;self.add("https://chatgpt.com/".into());},
@@ -952,12 +1043,19 @@ impl Browser {
             "ad_pick"=>self.start_picker(),
             "ad_reset_custom"=>{let h=host(&self.tabs[self.index()].url);self.profile.ad.custom.remove(&h);self.update_ads();},
             "ad_site"=>{let h=host(&self.tabs[self.index()].url);if self.profile.ad.enabled&&!h.is_empty(){if allowed_ad(&self.profile.ad,&h){self.profile.ad.exceptions.push(h);}else{self.profile.ad.exceptions.retain(|e|h!=*e&&!h.ends_with(&format!(".{e}")));}self.update_ads();}},
+            "translator_open"=>{self.show_translator("");},
+            "translator_close"=>{self.translator.take();self.refresh();self.focus_page();return},
+            "translator_tab"=>{if self.tabs.len()<MAX_TABS{if let Some(v)=self.translator.take(){let url=v.url().ok().filter(|u|web_url(u)).unwrap_or_else(||"https://translate.google.com/".into());self.add(url);self.dirty=true;}}},
+            "preview_close"=>{self.close_preview();return},
+            "preview_pin"=>{if let Some(p)=self.preview.as_mut(){p.pinned=!p.pinned;}self.sync_preview();return},
+            "preview_geometry"=>{if let Ok(rect)=serde_json::from_str::<[i32;4]>(&c.value){if let Some(p)=self.preview.as_ref(){if rect.iter().all(|n|(-20000..=20000).contains(n)){p.rect.set(rect);self.layout();}}}return},
+            "preview_tab"=>{self.open_preview_tab();},
             "translate"=>{let u=self.tabs[self.index()].url.clone();if let Some(t)=translation_url(&u,false){self.navigate(&t);}else{self.status="Перевод недоступен для этого адреса".into();}},
             "translate_auto"=>{if !self.private{let u=self.tabs[self.index()].url.clone();let h=host(&u);if self.profile.auto_translate_sites.contains(&h){self.profile.auto_translate_sites.retain(|v|v!=&h);self.status="Автоперевод сайта выключен".into();self.dirty=true;}else if translation_url(&u,false).is_some(){self.profile.auto_translate_sites.push(h);self.status="Автоперевод сайта включён со следующей загрузки".into();self.dirty=true;}}},
             "ready" => {}, "new" => self.add(HOME.into()), "select" => self.select(c.id), "close" => self.close(c.id),
             "go" => self.navigate(&c.value), "home" => self.navigate(HOME),
             "back" | "forward" | "reload" => { self.panel.clear(); if let Some(v)=&self.tabs[self.index()].view { let _=match c.action.as_str(){"back"=>v.go_back(),"forward"=>v.go_forward(),_=>v.reload()}; } }
-            "panel" => { self.chat_open=false; if matches!(c.value.as_str(),"history"|"bookmarks"|"settings"|"passwords"|"quick"|"ads"|"downloads") { if self.panel==c.value {self.panel.clear();} else {self.panel=c.value;} } },
+            "panel" => { self.chat_open=false;self.translator.take(); if matches!(c.value.as_str(),"history"|"bookmarks"|"settings"|"passwords"|"quick"|"ads"|"downloads") { if self.panel==c.value {self.panel.clear();} else {self.panel=c.value;} } },
             "page" => self.panel.clear(), "sleep" => self.discard(true),
             "auto" => {self.profile.memory_mode=if c.value=="true"{"maximum"}else{"balanced"}.into();self.profile.auto_sleep=c.value=="true";self.dirty=true;},
             "memory_mode"=>{if matches!(c.value.as_str(),"performance"|"balanced"|"maximum"){self.profile.auto_sleep=c.value=="maximum";self.profile.memory_mode=c.value;self.dirty=true;}},
@@ -987,7 +1085,7 @@ impl Browser {
             _=>{},
         }
         if matches!(c.action.as_str(),"new"|"select"|"close"|"go"|"home"|"import_tabs_folder"){self.dirty=true;}
-        self.save(); self.refresh();if matches!(c.action.as_str(),"select"|"go"|"home"|"back"|"forward"|"reload"|"page"|"close"|"restore"|"duplicate"|"donate"){self.chrome_edit=false;self.focus_page();}if !self.status.is_empty(){self.notify();}
+        self.save(); self.refresh();if matches!(c.action.as_str(),"select"|"go"|"home"|"back"|"forward"|"reload"|"page"|"close"|"restore"|"duplicate"|"donate"|"telegram"){self.chrome_edit=false;self.focus_page();}if !self.status.is_empty(){self.notify();}
     }
     fn loaded(&mut self,id:u64,generation:u64,url:String) {
         if !web_url(&url) {return;}
@@ -1045,6 +1143,7 @@ pub fn run() -> Result<(),Box<dyn std::error::Error>> {
     profile.downloads.retain(|d|!d.path.to_ascii_lowercase().ends_with(".crx"));for d in &mut profile.downloads{if matches!(d.state.as_str(),"loading"|"paused"|"verifying"|"interrupted"){d.state="failed".into();d.detail="Предыдущий сеанс завершился без подтверждения файла.".into();}else if d.state=="complete"&&fs::metadata(&d.path).err().map(|e|e.kind()==std::io::ErrorKind::NotFound).unwrap_or(false){d.state="missing".into();d.detail="Файл перемещён или удалён.".into();}}
     if !private && profile.sidebar_revision==0 {if !profile.sidebar.contains(&"donate".to_string()){let i=profile.sidebar.iter().position(|k|k=="settings").unwrap_or(profile.sidebar.len());profile.sidebar.insert(i,"donate".into());}profile.sidebar_revision=1;}
     if profile.sidebar_revision<2{if !profile.sidebar.iter().any(|k|k=="lock_browser"){let i=profile.sidebar.iter().position(|k|k=="donate"||k=="settings").unwrap_or(profile.sidebar.len());profile.sidebar.insert(i,"lock_browser".into());}profile.sidebar_revision=2;}
+    if profile.sidebar_revision<3{if !profile.sidebar.iter().any(|k|k=="telegram"){let i=profile.sidebar.iter().position(|k|k=="donate").or_else(||profile.sidebar.iter().position(|k|k=="settings")).unwrap_or(profile.sidebar.len());profile.sidebar.insert(i,"telegram".into());}profile.sidebar_revision=3;}
     if profile.download_revision==0{profile.ask_download=true;profile.download_revision=1;}
     if profile.sound_revision==0{profile.sound_pack="ceramic".into();profile.sound_revision=1;}
     let (lock_enabled,locked)=crate::lock::state(&root.join("browser-lock.json"));
@@ -1106,7 +1205,7 @@ pub fn run() -> Result<(),Box<dyn std::error::Error>> {
     let ad_engine=Rc::new(RefCell::new(crate::adfilter::engine(&crate::adfilter::cached(&root))));
     let download_settings=Rc::new(RefCell::new((profile.download_dir.clone(),profile.ask_download)));
     let autostart_registered=!private&&crate::autostart::registered();
-    let mut b=Browser{update_phase:"idle".into(),update_status:"Проверка ещё не выполнялась".into(),update_offer:None,update_staged:None,update_busy:false,update_percent:0,update_exit:false,autostart_registered,tabs:initial,active:restored_active,next,shell,context,_shell_context:shell_context,extension_view:None,extensions:Rc::new(RefCell::new(Vec::new())),downloads_live:Rc::new(RefCell::new(Vec::new())),download_settings,download_dialogs:Default::default(),download_reviews:Default::default(),active_download_review:None,consent:None,profile,file,window,proxy,panel:String::new(),theme_policy,status:String::new(),focused:true,dirty:false,private,chat:None,chat_open:false,ad_settings,blocked:Rc::new(Cell::new(0)),ad_errors:false,ad_engine,ad_list_count:0,ad_updating:false,picker:None,last_private:None,translated:HashSet::new(),last_restore:None,secondary,oauth_busy:false,locked,lock_enabled,last_unlock:None,download_notice:None,overlay_rects:Vec::new(),zoom_notice:None,pending_transfer:None,installing:false,exit_after_transfer:false,modal_open:false,chrome_edit:false,browser_fullscreen:false,video_fullscreen:None,suppress_video_fullscreen:None,shell_hidden:Cell::new(false)};
+    let mut b=Browser{update_phase:"idle".into(),update_status:"Проверка ещё не выполнялась".into(),update_offer:None,update_staged:None,update_busy:false,update_percent:0,update_exit:false,autostart_registered,tabs:initial,active:restored_active,next,shell,context,_shell_context:shell_context,extension_view:None,extensions:Rc::new(RefCell::new(Vec::new())),downloads_live:Rc::new(RefCell::new(Vec::new())),download_settings,download_dialogs:Default::default(),download_reviews:Default::default(),active_download_review:None,consent:None,profile,file,window,proxy,panel:String::new(),theme_policy,status:String::new(),focused:true,dirty:false,private,chat:None,chat_open:false,translator:None,preview:None,ad_settings,blocked:Rc::new(Cell::new(0)),ad_errors:false,ad_engine,ad_list_count:0,ad_updating:false,picker:None,last_private:None,translated:HashSet::new(),last_restore:None,secondary,oauth_busy:false,locked,lock_enabled,last_unlock:None,download_notice:None,overlay_rects:Vec::new(),zoom_notice:None,pending_transfer:None,installing:false,exit_after_transfer:false,modal_open:false,chrome_edit:false,browser_fullscreen:false,video_fullscreen:None,suppress_video_fullscreen:None,shell_hidden:Cell::new(false)};
     if let Some(url)=external{if !b.locked{if b.tabs[b.index()].url==HOME||url==HOME{b.navigate(&url);}else{b.add(url.clone());}}else if !private&&web_url(&url){let _=crate::external_links::queue(b.root(),&url);}}else if !b.locked{b.wake();}
     b.update_filters();
     if !private&&!secondary{std::thread::spawn(default_browser::repair_if_registered);}
@@ -1148,7 +1247,10 @@ pub fn run() -> Result<(),Box<dyn std::error::Error>> {
             Event::UserEvent(Msg::DownloadDialog)=>{let task=b.download_dialogs.borrow_mut().pop_front();if let Some(task)=task{task(&b.window);}},
             Event::UserEvent(Msg::DownloadStarted(id))=>{if b.panel!="downloads"&&!b.locked{b.show_download_notice(id);}else{b.refresh();}},
             Event::UserEvent(Msg::OAuth(result))=>{b.oauth_busy=false;match result{Ok((name,avatar,provider,email))=>{b.profile.google_email=email;b.profile.display_name=name;b.profile.avatar=avatar;b.profile.provider=provider;b.dirty=true;},Err(e)=>b.status=e}b.save();b.sync();},
-            Event::UserEvent(Msg::Popup(u,background))=>{if b.locked{return}if background{b.add_background(u);}else{b.add(u);}b.dirty=true;b.save();b.refresh();if !background{b.focus_page();}},
+            Event::UserEvent(Msg::Popup(id,generation,u))=>{if b.locked||!b.tabs.iter().any(|t|t.id==id&&t.generation==generation&&t.view.is_some()){return}b.add_with_opener(u,Some(id));b.dirty=true;b.save();b.refresh();b.focus_page();},
+            Event::UserEvent(Msg::PreviewLink(id,generation,u,request))=>b.open_preview_link(id,generation,u,request),
+            Event::UserEvent(Msg::PreviewLoaded)=>b.sync_preview(),
+            Event::UserEvent(Msg::TranslateSelection(id,generation,text))=>{if b.valid_aux_source(id,generation){b.status.clear();b.show_translator(&text);b.refresh();if !b.status.is_empty(){b.notify();}}},
             Event::UserEvent(Msg::Link(id,generation,u,background,request))=>b.open_link(id,generation,u,background,request),
             Event::UserEvent(Msg::Loaded(id,generation,u))=>b.loaded(id,generation,u),
             Event::UserEvent(Msg::Language(id,generation,url,lang))=>b.auto_translate(id,generation,url,lang),
@@ -1188,8 +1290,8 @@ pub fn run() -> Result<(),Box<dyn std::error::Error>> {
         if b.focused&&!b.locked&&last_zoom.elapsed()>=Duration::from_millis(150){last_zoom=Instant::now();b.poll_zoom();}
         if last_tick.elapsed()>=Duration::from_secs(15){last_tick=Instant::now();if b.profile.memory_mode=="maximum"{b.discard(false);}let dark=theme_is_dark(&b.profile.theme);if b.profile.theme=="system"&&dark!=last_system_dark{b.apply_theme();b.sync();}last_system_dark=dark;}
         let down=|k|unsafe{GetAsyncKeyState(k)<0};let foreground=!b.locked&&!b.modal_open&&b.is_foreground();let pressed=foreground&&down(0x11)&&down(0x10)&&down(0x4e);if pressed&&!chord{b.launch_private();b.sync();}chord=pressed;let restore_pressed=foreground&&down(0x11)&&down(0x10)&&down(0x54);if restore_pressed&&!restore_chord{b.restore(0);b.save();b.refresh();}restore_chord=restore_pressed;let jp=foreground&&down(0x11)&&down(0x4a);if jp&&!downloads_chord&&b.panel!="downloads"{b.panel="downloads".into();b.refresh();}downloads_chord=jp;
-        let esc=foreground&&down(0x1b);if esc&&!esc_was&&!b.modal_open{if b.video_fullscreen.is_some(){b.leave_video_fullscreen();b.layout();b.focus_page();}else if b.browser_fullscreen{b.browser_fullscreen=false;b.set_native_fullscreen();b.layout();b.focus_page();}else if !b.panel.is_empty(){b.panel.clear();b.refresh();b.focus_page();}}esc_was=esc;
-        let click=foreground&&down(1);if click&&!click_was&&b.drawer(){#[repr(C)]struct Pt{x:i32,y:i32}#[link(name="user32")]extern "system"{fn GetCursorPos(p:*mut Pt)->i32;fn ScreenToClient(h:isize,p:*mut Pt)->i32;fn GetAncestor(h:isize,f:u32)->isize;}let mut p=Pt{x:0,y:0};unsafe{if GetCursorPos(&mut p)!=0&&ScreenToClient(GetAncestor(b.shell.hwnd().0 as isize,2),&mut p)!=0{let scale=b.window.scale_factor();let edge=(if b.profile.sidebar_hidden{DRAWER}else{SIDE+DRAWER})*scale;if p.x as f64>edge&&p.y as f64>TOP*scale{b.panel.clear();b.refresh();}}}}click_was=click;
+        let esc=foreground&&down(0x1b);if esc&&!esc_was&&!b.modal_open{if b.video_fullscreen.is_some(){b.leave_video_fullscreen();b.layout();b.focus_page();}else if b.browser_fullscreen{b.browser_fullscreen=false;b.set_native_fullscreen();b.layout();b.focus_page();}else if b.preview.is_some(){b.close_preview();}else if !b.panel.is_empty(){b.panel.clear();b.refresh();b.focus_page();}}esc_was=esc;
+        let click=foreground&&down(1);if click&&!click_was&&(b.drawer()||b.preview_visible()&&b.preview.as_ref().map(|p|!p.pinned).unwrap_or(false)){#[repr(C)]struct Pt{x:i32,y:i32}#[link(name="user32")]extern "system"{fn GetCursorPos(p:*mut Pt)->i32;fn ScreenToClient(h:isize,p:*mut Pt)->i32;fn GetAncestor(h:isize,f:u32)->isize;}let mut p=Pt{x:0,y:0};unsafe{if GetCursorPos(&mut p)!=0&&ScreenToClient(GetAncestor(b.shell.hwnd().0 as isize,2),&mut p)!=0{let scale=b.window.scale_factor();let edge=(if b.profile.sidebar_hidden{DRAWER}else{SIDE+DRAWER})*scale;if b.drawer()&&p.x as f64>edge&&p.y as f64>TOP*scale{b.panel.clear();b.refresh();}if b.preview_visible()&&b.preview.as_ref().map(|v|!v.pinned).unwrap_or(false){if let Some([x,y,w,h])=b.preview_rect(){let px=p.x as f64/scale;let py=p.y as f64/scale;if px<x as f64||py<y as f64||px>(x+w) as f64||py>(y+h) as f64{b.preview.take();b.refresh();}}}}}}click_was=click;
         if !matches!(*flow,ControlFlow::Exit){*flow=ControlFlow::WaitUntil(Instant::now()+Duration::from_millis(if b.focused||splash.is_some(){35}else{250}));}
     })
 }

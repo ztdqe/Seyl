@@ -2,6 +2,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod performance;
+#[cfg(any(windows,test))]
+mod patch_logic;
 #[cfg(windows)]
 mod browser;
 #[cfg(windows)]
