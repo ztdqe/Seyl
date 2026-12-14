@@ -19,6 +19,7 @@ import {
   ArrowRight,
 } from "lucide";
 import { siGithub, siTelegram } from "simple-icons";
+import { releaseBody } from "./release-notes.js";
 import { features, faq } from "./content.js";
 import { check, repo, releases } from "./data.js";
 const $ = (s) => document.querySelector(s),
@@ -133,7 +134,7 @@ function localize() {
       "Microsoft WebView2",
     ],
     10: [repo + "/blob/main/PRIVACY.md", t("Подробнее", "Learn more")],
-    13: [repo + "/issues", "GitHub Issues"],
+    13: [$("a.tg").href, t("Открыть Telegram", "Open Telegram")],
   };
   $("#questions").innerHTML = faq
     .map(([a, b, c, d], i) =>
@@ -216,7 +217,8 @@ function render() {
           " ↗</a>";
     return;
   }
-  const html = notes(first.body);
+  const renderNotes = (r) => notes(releaseBody(r, en));
+  const html = renderNotes(first);
   const tmp = document.createElement("div");
   tmp.innerHTML = html;
   const points = [...tmp.querySelectorAll("li")]
@@ -242,7 +244,7 @@ function render() {
       accordion(
         "<span>" + title(r) + "</span>",
         '<div class="markdown">' +
-          notes(r.body) +
+          renderNotes(r) +
           '</div><a href="' +
           releases +
           "/tag/" +

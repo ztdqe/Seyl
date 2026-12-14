@@ -137,9 +137,9 @@ export const faq = [
   ],
   [
     "Где сообщить об ошибке?",
-    "Создайте обращение в GitHub Issues. Укажите версию Z Browser и Windows, шаги для повторения и ожидаемый результат. Уберите личные данные со скриншотов.",
+    "Откройте наш канал в Telegram и следуйте инструкциям для сообщений об ошибках. Укажите версии Z Browser и Windows, как повторить ошибку и что вы ожидали увидеть. Уберите личные данные со скриншотов.",
     "Where can I report a bug?",
-    "Open a GitHub issue with your browser and Windows versions, steps to reproduce and expected behavior. Remove personal data from screenshots.",
+    "Follow the bug reporting instructions in our Telegram channel. Include your Z Browser and Windows versions, steps to reproduce the bug and what you expected to happen. Remove personal data from screenshots.",
   ],
   [
     "Планируется ли версия для Linux или macOS?",

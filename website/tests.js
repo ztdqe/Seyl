@@ -54,3 +54,23 @@ test("untrusted links and invalid snapshots", () => {
   assert.throws(() => check({ rows: [] }));
   assert.deepEqual(normalize(0, []).rows, []);
 });
+
+import { releaseBody } from "./release-notes.js";
+import snapshot from "./public/releases.json" with { type: "json" };
+
+test("English notes cover the release snapshot and keep the original bullets", () => {
+  for (const row of snapshot.rows) {
+    const english = releaseBody(row, true);
+    assert.doesNotMatch(english, /[а-яё]/i);
+    assert.equal(english.match(/^- /gm)?.length, row.body.match(/^- /gm)?.length);
+    assert.equal(releaseBody(row, false), row.body);
+  }
+});
+
+test("future releases can include both languages or just the original", () => {
+  const row = { tag: "v1", body: "Изменения\r\n<!-- EN -->\r\nChanges" };
+  assert.equal(releaseBody(row, false).trim(), "Изменения");
+  assert.equal(releaseBody(row, true), "Changes");
+  assert.equal(releaseBody({ ...row, body: "Fixes" }, true), "Fixes");
+  assert.match(releaseBody({ ...row, body: "Исправления" }, true), /GitHub Releases/);
+});
