@@ -41,3 +41,7 @@ __pycache__/
 
 **/AdFilters/
 **/ExternalLinks/
+
+# Local patch backups and fixtures (not runtime source)
+/.zpatch-backup-*/
+/test-files/

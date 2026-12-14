@@ -14,6 +14,10 @@ fn register()->Result<(),String>{
     reg(cls,None,"Z Browser URL")?;reg(cls,Some("URL Protocol"),"")?;
     reg(&format!(r"{cls}\DefaultIcon"),None,&ico)?;
     reg(&format!(r"{cls}\shell\open\command"),None,&cmd)?;
+    let file_cls=r"HKCU\Software\Classes\ZBrowser.File";
+    reg(file_cls,None,"Z Browser Document")?;
+    reg(&format!(r"{file_cls}\DefaultIcon"),None,&ico)?;
+    reg(&format!(r"{file_cls}\shell\open\command"),None,&cmd)?;
     let app=r"HKCU\Software\Clients\StartMenuInternet\ZBrowser";
     reg(app,None,"Z Browser")?;
     reg(&format!(r"{app}\DefaultIcon"),None,&ico)?;
@@ -21,12 +25,30 @@ fn register()->Result<(),String>{
     let cap=format!(r"{app}\Capabilities");
     reg(&cap,Some("ApplicationName"),"Z Browser")?;reg(&cap,Some("ApplicationDescription"),"Z Browser web browser")?;reg(&cap,Some("ApplicationIcon"),&ico)?;
     for proto in ["http","https"]{reg(&format!(r"{cap}\URLAssociations"),Some(proto),"ZBrowser.URL")?;}
+    for ext in crate::local_file::ASSOCIATIONS {
+        reg(&format!(r"{cap}\FileAssociations"),Some(&format!(".{ext}")),"ZBrowser.File")?;
+    }
     reg(r"HKCU\Software\RegisteredApplications",Some("Z Browser"),r"Software\Clients\StartMenuInternet\ZBrowser\Capabilities")?;
+    reg(&cap,Some("ZFileRegistrationVersion"),"0.3.15")?;
     #[link(name="shell32")]extern "system"{fn SHChangeNotify(event:i32,flags:u32,a:*const std::ffi::c_void,b:*const std::ffi::c_void);}
     unsafe{SHChangeNotify(0x08000000,0,std::ptr::null(),std::ptr::null());}
     Ok(())
 }
-pub fn repair_if_registered(){let key=r"HKCU\Software\Classes\ZBrowser.URL\shell\open\command";if let Ok(out)=Command::new("reg.exe").creation_flags(0x08000000).args(["query",key,"/ve"]).output(){if out.status.success(){let _=register();}}}
+pub fn repair_if_registered(){
+    let key=r"HKCU\Software\Classes\ZBrowser.URL\shell\open\command";
+    let Ok(out)=Command::new("reg.exe").creation_flags(0x08000000).args(["query",key,"/ve"]).output()else{return};
+    if !out.status.success(){return}
+    let exe=std::env::current_exe().ok().and_then(|p|p.to_str().map(str::to_owned));
+    if let Some(exe)=exe {
+        let file_key=r"HKCU\Software\Classes\ZBrowser.File\shell\open\command";
+        let cap=r"HKCU\Software\Clients\StartMenuInternet\ZBrowser\Capabilities";
+        let file=Command::new("reg.exe").creation_flags(0x08000000).args(["query",file_key,"/ve"]).output();
+        let ver=Command::new("reg.exe").creation_flags(0x08000000).args(["query",cap,"/v","ZFileRegistrationVersion"]).output();
+        let command=format!("\"{exe}\" \"%1\"");
+        if String::from_utf8_lossy(&out.stdout).contains(&command)&&file.ok().map(|o|o.status.success()&&String::from_utf8_lossy(&o.stdout).contains(&command)).unwrap_or(false)&&ver.ok().map(|o|o.status.success()&&String::from_utf8_lossy(&o.stdout).contains("0.3.15")).unwrap_or(false){return}
+    }
+    let _=register();
+}
 pub fn register_and_open()->Result<(),String>{
     register()?;
     #[link(name="shell32")]extern "system"{fn ShellExecuteW(hwnd:isize,operation:*const u16,file:*const u16,parameters:*const u16,directory:*const u16,show:i32)->isize;}
