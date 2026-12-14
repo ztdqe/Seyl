@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Z Browser — минималистичный браузер для Windows</title>
+    <meta
+      name="description"
+      content="Скачать Z Browser для Windows 10 и 11 x64. Браузер на Rust и WebView2 с управлением памятью, блокировкой рекламы и переводчиком."
+    />
+    <link rel="canonical" href="https://ztdqe.github.io/ZBrowser/" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ztdqe.github.io/ZBrowser/" />
+    <meta property="og:title" content="Z Browser — ничего лишнего." />
+    <meta
+      property="og:description"
+      content="Минималистичный, быстрый и открытый браузер на Rust для Windows."
+    />
+    <meta
+      property="og:image"
+      content="https://ztdqe.github.io/ZBrowser/preview.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/logo.png" />
+    <link rel="preload" href="/browser.webp" as="image" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#home"
+          ><img src="/logo.png" alt="" />Z Browser</a
+        >
+        <nav id="nav">
+          <span id="pill"></span>
+          <a href="#home" data-en="Home">Главная</a>
+          <a href="#features" data-en="Features">Возможности</a>
+          <a href="#updates" data-en="Updates">Обновления</a>
+          <a href="#faq">FAQ</a>
+          <a href="#about" data-en="About">О проекте</a>
+        </nav>
+        <div class="tools">
+          <a
+            class="gh"
+            href="https://github.com/ztdqe/ZBrowser"
+            aria-label="GitHub"
+            ><i data-i="github"></i
+          ></a>
+          <button id="lang" aria-label="Switch to English">
+            RU <i data-i="ChevronDown"></i>
+          </button>
+          <button
+            id="burger"
+            aria-controls="nav"
+            aria-expanded="false"
+            aria-label="Меню"
+          >
+            <i data-i="Menu"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="viewport">
+      <main class="wrap">
+        <section id="home">
+          <div class="wave"></div>
+          <div class="copy">
+            <span class="badge">OPEN SOURCE <b>·</b> WINDOWS</span>
+            <h1>
+              Z Browser —<br /><span data-en="just the essentials."
+                >ничего лишнего.</span
+              >
+            </h1>
+            <p
+              data-en="A fast, minimalist, open browser built with Rust for Windows."
+            >
+              Минималистичный, быстрый и открытый браузер на Rust для Windows.
+            </p>
+            <div class="actions">
+              <a
+                id="download"
+                class="btn primary"
+                href="https://github.com/ztdqe/ZBrowser/releases"
+                ><i data-i="Download"></i
+                ><span id="cta">GitHub Releases</span></a
+              >
+              <a class="btn" href="https://github.com/ztdqe/ZBrowser"
+                ><i data-i="github"></i>GitHub</a
+              >
+            </div>
+            <div id="meta" aria-live="polite">Загрузка…</div>
+          </div>
+          <div class="scene">
+            <div id="tilt">
+              <img
+                class="screen"
+                src="/browser.webp"
+                width="1780"
+                height="1120"
+                fetchpriority="high"
+                alt="Z Browser"
+              />
+            </div>
+          </div>
+          <a class="down" aria-label="Возможности" href="#features"
+            ><i data-i="ChevronDown"></i
+          ></a>
+        </section>
+        <section id="features">
+          <h2 data-en="Features">Возможности</h2>
+          <p data-en="Just what you need. Nothing extra.">
+            Только нужные функции. Без лишнего.
+          </p>
+          <div id="grid"></div>
+          <article class="card performance reveal">
+            <h2 data-en="Light and efficient">Лёгкий и эффективный</h2>
+            <strong>≈ 600 <span data-en="MB RAM">МБ RAM</span></strong>
+            <p
+              data-en="The developer’s estimate for everyday use. Actual memory use varies with sites, tab count, extensions and memory mode."
+            >
+              Оценка разработчика при обычном использовании. Расход памяти
+              зависит от сайтов, количества вкладок, расширений и режима работы.
+            </p>
+            <div class="metal">
+              <div class="chip"><img src="/logo.png" alt="" /></div>
+            </div>
+          </article>
+        </section>
+        <section id="updates" class="reveal">
+          <h2 data-en="Latest update">Последнее обновление</h2>
+          <div id="latest" aria-live="polite"></div>
+          <div id="history" hidden>
+            <h3 data-en="Release history">История обновлений</h3>
+            <div id="versions"></div>
+          </div>
+        </section>
+        <section id="about">
+          <article class="card social reveal">
+            <div class="symbol"><i data-i="github"></i></div>
+            <div>
+              <h2 data-en="Open project">Открытый проект</h2>
+              <p
+                data-en="The source is on GitHub. Contribute, report issues and share your ideas."
+              >
+                Исходный код доступен на GitHub. Участвуйте в разработке,
+                сообщайте о проблемах и предлагайте свои идеи.
+              </p>
+            </div>
+            <div class="links">
+              <a class="btn primary" href="https://github.com/ztdqe/ZBrowser"
+                ><i data-i="github"></i
+                ><span data-en="View on GitHub">Перейти на GitHub</span
+                ><i data-i="ArrowUpRight"></i></a
+              ><span id="stars"></span>
+            </div>
+          </article>
+          <article class="card social reveal">
+            <div class="symbol"><i data-i="telegram"></i></div>
+            <div>
+              <h2 data-en="Telegram community">Сообщество в Telegram</h2>
+              <p
+                data-en="Project news, release announcements, discussions and feedback for the developer."
+              >
+                Новости проекта, анонсы обновлений, обсуждения и обратная связь
+                с разработчиком.
+              </p>
+            </div>
+            <div class="links">
+              <a class="btn primary tg" href="https://t.me/Zbrowseroff"
+                ><i data-i="telegram"></i
+                ><span data-en="Join our Telegram">Наш Telegram</span
+                ><i data-i="ArrowUpRight"></i></a
+              ><span>@Zbrowseroff</span>
+            </div>
+          </article>
+        </section>
+        <section id="faq" class="reveal">
+          <h2 data-en="Frequently asked questions">Частые вопросы (FAQ)</h2>
+          <div id="questions"></div>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#home"
+          ><img src="/logo.png" alt="" />Z Browser</a
+        >
+        <a href="https://github.com/ztdqe/ZBrowser">GitHub</a>
+        <a href="https://t.me/Zbrowseroff">Telegram</a>
+        <a id="historyLink" href="#history" data-en="Release history"
+          >История обновлений</a
+        >
+        <a
+          href="https://github.com/ztdqe/ZBrowser/issues"
+          data-en="Report a bug"
+          >Сообщить об ошибке</a
+        >
+        <a
+          href="https://github.com/ztdqe/ZBrowser/blob/main/PRIVACY.md"
+          data-en="Privacy"
+          >Конфиденциальность</a
+        >
+        <a
+          href="https://github.com/ztdqe/ZBrowser/blob/main/LICENSE-NOTICE.md"
+          data-en="Licensing"
+          >Лицензирование</a
+        >
+        <a href="https://pay.cloudtips.ru/p/2ae9578e"
+          ><i data-i="Heart"></i
+          ><span data-en="Support via CloudTips"
+            >Поддержать через CloudTips</span
+          ></a
+        >
+        <small>Designed by ztdqe</small>
+      </div>
+    </footer>
+    <noscript
+      ><a href="https://github.com/ztdqe/ZBrowser/releases"
+        >GitHub Releases</a
+      ></noscript
+    >
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
