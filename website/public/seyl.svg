@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Seyl Browser">
+<defs><linearGradient id="top" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#f8f8f8"/><stop offset=".24" stop-color="#747474"/><stop offset=".48" stop-color="#eee"/><stop offset=".76" stop-color="#aaa"/><stop offset="1" stop-color="#404040"/></linearGradient><linearGradient id="lower" x1="0%" y1="100%" x2="100%" y2="0%"><stop stop-color="#eaeaea"/><stop offset=".3" stop-color="#939393"/><stop offset=".58" stop-color="#f6f6f6"/><stop offset=".82" stop-color="#6b6b6b"/><stop offset="1" stop-color="#303030"/></linearGradient><linearGradient id="edge"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".52" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient></defs>
+<path d="M111 17 75 40 56 41C42 42 39 48 48 54L81 69 66 83 36 69C17 60 17 42 30 31 42 21 55 18 73 18Z" fill="url(#top)" stroke="url(#edge)" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M17 111 53 89 73 88C86 87 90 81 80 75L47 60 62 46 92 59C111 68 111 86 98 97 86 107 73 110 55 110Z" fill="url(#lower)" stroke="url(#edge)" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M47 60 62 46 76 52 63 67Z" fill="#141414" opacity=".37"/>
+<path d="M105 19 75 38 56 39C43 40 38 45 42 51M23 108 54 91 73 90C86 89 92 83 86 77" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1" stroke-linecap="round"/>
+</svg>
