@@ -42,6 +42,49 @@ window.ZWinterAssets=Object.freeze({bulb,shards,robot});
       garland.append(bulb);
       return bulb;
     });
+    // Draw the cable and place sockets from the same curves in CSS pixels.
+    const wire = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    wire.setAttribute('data-winter-wire', '');
+    wire.setAttribute('aria-hidden', 'true');
+    garland.append(wire);
+    const piece = (tag, values) => {
+      const node = document.createElementNS(wire.namespaceURI, tag);
+      for (const [key,value] of Object.entries(values)) node.setAttribute(key, value);
+      wire.append(node);
+      return node;
+    };
+    function layCable() {
+      const bounds = garland.getBoundingClientRect();
+      if (!bounds.width) return;
+      const width = bounds.width, start = 10, end = width - 10, top = 11;
+      const wide = width >= 820;
+      const fractions = wide ? [0,.23,.5,.75,1] : width >= 530 ? [0,.30,.64,1] : [0,.48,1];
+      const sag = wide ? [14,19,16,13] : width >= 530 ? [13,17,14] : [12,16];
+      const anchors = fractions.map(f => start + (end - start) * f);
+      wire.setAttribute('viewBox', '0 0 ' + width + ' ' + bounds.height);
+      wire.replaceChildren();
+      let path = 'M ' + anchors[0] + ' ' + top;
+      for (let i=0;i<anchors.length-1;i++) {
+        const a = anchors[i], b = anchors[i+1];
+        path += ' Q ' + ((a + b)/2) + ' ' + (top + 2*sag[i]) + ' ' + b + ' ' + top;
+      }
+      piece('path', {'data-winter-cable':'',d:path});
+      for (const [i,x] of anchors.entries()) {
+        const edge = i === 0 || i === anchors.length - 1;
+        piece('rect', {'data-winter-anchor':edge?'terminal':'clip',x:x-(edge?5:3),y:top-(edge?6:5),width:edge?10:6,height:edge?11:9,rx:2});
+        piece('circle', {'data-winter-screw':'',cx:x,cy:top-2,r:edge?1.45:1});
+      }
+      for (const bulb of bulbs) {
+        const socket = bulb.getBoundingClientRect();
+        const x = socket.left + socket.width/2 - bounds.left;
+        let i=0;
+        while (i<anchors.length-2 && x>anchors[i+1]) i++;
+        const u=Math.max(0,Math.min(1,(x-anchors[i])/(anchors[i+1]-anchors[i])));
+        bulb.style.setProperty('--wire-dip', (top + 4*sag[i]*u*(1-u))+'px');
+      }
+    }
+    new ResizeObserver(layCable).observe(garland);
+    layCable();
     const label = bulb => t('Лампочка ','Bulb ') + bulb.dataset.number;
     function state(bulb,value) {
       const desc = {
