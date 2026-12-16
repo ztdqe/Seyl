@@ -58,22 +58,22 @@ export const features = [
 ];
 export const faq = [
   [
-    "Z Browser полностью бесплатный?",
+    "Seyl полностью бесплатный?",
     "Да, браузер можно скачать и использовать бесплатно. Поддержка через CloudTips добровольная. Исходники открыты для просмотра, автор пока не выбрал лицензию.",
-    "Is Z Browser completely free?",
+    "Is Seyl completely free?",
     "Yes. Downloading and using the browser is free. CloudTips donations are optional. The source is public, but the author has not selected a license yet.",
   ],
   [
     "Как скачать и установить браузер?",
-    "Скачайте архив Windows x64, распакуйте его в отдельную папку и запустите Z Browser.exe. Установка не требуется. На GitHub выбирайте ZIP с окончанием windows-x64.zip в разделе Assets.",
+    "Скачайте архив Windows x64, распакуйте его в отдельную папку и запустите Seyl.exe (в старых выпусках — Z Browser.exe). Установка не требуется. На GitHub выбирайте ZIP с окончанием windows-x64.zip в разделе Assets.",
     "How do I install it?",
-    "Download the Windows x64 ZIP, extract it to its own folder and run Z Browser.exe. No installer is needed. On GitHub, choose the file ending in windows-x64.zip under Assets.",
+    "Download the Windows x64 ZIP, extract it to its own folder and run Seyl.exe (Z Browser.exe in earlier releases). No installer is needed. On GitHub, choose the file ending in windows-x64.zip under Assets.",
   ],
   [
     "Какие версии Windows поддерживаются?",
     "Целевые системы — Windows 10 и 11 x64 с актуальным WebView2 Runtime. Бета-версия ещё проходит проверку на обеих системах.",
     "Which versions of Windows are supported?",
-    "Z Browser targets Windows 10 and 11 x64 with an up-to-date WebView2 Runtime. Testing on both systems is ongoing.",
+    "Seyl targets Windows 10 and 11 x64 with an up-to-date WebView2 Runtime. Testing on both systems is ongoing.",
   ],
   [
     "Нужно ли устанавливать Rust или другие программы?",
@@ -83,9 +83,9 @@ export const faq = [
   ],
   [
     "Что такое WebView2 и зачем он нужен?",
-    "Это компонент Microsoft, который отображает сайты и выполняет их сценарии внутри Z Browser. Без него браузер не сможет открывать страницы.",
+    "Это компонент Microsoft, который отображает сайты и выполняет их сценарии внутри Seyl. Без него браузер не сможет открывать страницы.",
     "What is WebView2 and why is it required?",
-    "It is the Microsoft component that renders pages and runs their scripts inside Z Browser. The browser needs it to display websites.",
+    "It is the Microsoft component that renders pages and runs their scripts inside Seyl. The browser needs it to display websites.",
   ],
   [
     "Почему Windows может показывать предупреждение при запуске?",
@@ -95,7 +95,7 @@ export const faq = [
   ],
   [
     "На каком движке работает браузер?",
-    "Страницы обрабатывает Chromium через Microsoft Edge WebView2. Оболочка Z Browser написана на Rust с использованием Wry.",
+    "Страницы обрабатывает Chromium через Microsoft Edge WebView2. Оболочка Seyl написана на Rust с использованием Wry.",
     "Which engine does it use?",
     "Chromium renders pages via Microsoft Edge WebView2. The browser shell uses Rust and Wry.",
   ],
@@ -125,9 +125,9 @@ export const faq = [
   ],
   [
     "Можно ли импортировать закладки из другого браузера?",
-    "Да. Экспортируйте закладки в HTML, откройте импорт данных в настройках Z Browser и выберите «Закладки HTML…».",
+    "Да. Экспортируйте закладки в HTML, откройте импорт данных в настройках Seyl и выберите «Закладки HTML…».",
     "Can I import bookmarks?",
-    "Yes. Export bookmarks to HTML, go to data import in Z Browser settings and choose the HTML bookmarks option.",
+    "Yes. Export bookmarks to HTML, go to data import in Seyl settings and choose the HTML bookmarks option.",
   ],
   [
     "Как работают автоматические обновления?",
@@ -137,9 +137,9 @@ export const faq = [
   ],
   [
     "Где сообщить об ошибке?",
-    "Откройте наш канал в Telegram и следуйте инструкциям для сообщений об ошибках. Укажите версии Z Browser и Windows, как повторить ошибку и что вы ожидали увидеть. Уберите личные данные со скриншотов.",
+    "Откройте наш канал в Telegram и следуйте инструкциям для сообщений об ошибках. Укажите версии Seyl и Windows, как повторить ошибку и что вы ожидали увидеть. Уберите личные данные со скриншотов.",
     "Where can I report a bug?",
-    "Follow the bug reporting instructions in our Telegram channel. Include your Z Browser and Windows versions, steps to reproduce the bug and what you expected to happen. Remove personal data from screenshots.",
+    "Follow the bug reporting instructions in our Telegram channel. Include your Seyl and Windows versions, steps to reproduce the bug and what you expected to happen. Remove personal data from screenshots.",
   ],
   [
     "Планируется ли версия для Linux или macOS?",

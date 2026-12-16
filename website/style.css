@@ -1096,3 +1096,44 @@ html:lang(en) h1 {
 .paused .screen {
   animation-play-state: paused;
 }
+/* Seyl — Black Glass */
+:root{--muted:#b4b4bb;--line:#343437;--card:#151517}
+body{background:#0b0b0c;color:#f5f5f5}
+header{background:#0b0b0cf2;border-bottom-color:#2b2b2e}
+.bar{height:74px}
+.brand{font-size:23px;font-weight:680;letter-spacing:-.05em}
+.brand img{width:38px;height:38px;border-radius:10px}
+#home{grid-template-columns:minmax(0,43%) minmax(0,57%);min-height:0;padding:72px 0 94px;column-gap:0}
+#home .wave{background:none;inset:12% 0 auto;width:100%;height:90%;transform:none;animation:none;background:radial-gradient(ellipse at 75% 42%,#c9c9d01a,transparent 58%)}
+#home h1{font-size:clamp(72px,10.5vw,150px);font-weight:690;line-height:.96;letter-spacing:-.098em;margin:19px 0 18px}
+#home h1+p{font-size:clamp(19px,2.1vw,28px);font-weight:630;line-height:1.26;color:#f0f0f2;max-width:18ch;letter-spacing:-.04em;margin:0}
+#home .hero-detail{font-size:15px;line-height:1.5;color:var(--muted);max-width:34ch;margin:12px 0 0}
+#home .actions{margin:27px 0 12px;gap:12px;flex-wrap:wrap}
+#home .btn{border-radius:12px;min-height:46px;line-height:1.18}
+#home .badge{color:#d8d8dd;background:#151517;border-color:#39393d;font-size:11px}
+.scene{min-width:0;width:100%;margin:0;align-self:center;perspective:none}
+#tilt{transform:none!important;min-width:0}
+.screen{display:block;width:100%;max-width:100%;height:auto;margin:0;transform:none;border:1px solid #515156;border-radius:20px;box-shadow:0 30px 64px #000b}
+.seyl-preview{position:relative;display:grid;animation:none;grid-template-rows:42px 1fr;aspect-ratio:1.53;overflow:hidden;background:radial-gradient(ellipse at 50% 54%,#28282d 0%,#18181a 40%,#101012 76%)}
+.seyl-preview-bar{display:flex;align-items:center;gap:12px;padding:0 13px;background:#1a1a1c;border-bottom:1px solid #3b3b3e;font-size:11px;color:#c2c2c9}
+.seyl-preview-bar svg{width:44px;height:10px;flex:none}
+.seyl-preview-bar > span{flex:1;background:#29292b;border:1px solid #3b3b3f;border-radius:6px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seyl-preview-body{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:10px 0 16px}
+.seyl-preview-body img{width:clamp(58px,10vw,128px);height:auto;max-height:62%;object-fit:contain;filter:drop-shadow(0 10px 30px #0009)}
+.seyl-preview-body strong{font-size:clamp(18px,3vw,42px);line-height:1.1;letter-spacing:-.075em}
+.seyl-preview-search{width:min(65%,280px);margin-top:8px;padding:6px 11px;border:1px solid #48484c;background:#242426;color:#c7c7cb;border-radius:8px;font-size:clamp(9px,1vw,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card,.accordion{background:linear-gradient(145deg,#19191b,#141416 70%);border-color:var(--line)}
+#features,#updates,#about,#faq{scroll-margin-block-start:5px}
+#about::before,footer::before{opacity:.22}
+footer{border-top:1px solid #303034}
+@media(max-width:850px){
+ #home{display:grid;grid-template-columns:1fr;text-align:start;padding:44px 0 54px;gap:18px}
+ #home .copy,#home .badge{margin-inline:0;text-align:start}
+ #home h1{font-size:clamp(68px,14vw,104px);margin:14px 0 13px}
+ #home .actions{justify-content:start;margin:21px 0 10px}
+ #home .wave{height:95%;inset:5% 0 0;background:radial-gradient(ellipse at 52% 70%,#c9c9d01a,transparent 70%)}
+ .scene{width:min(100%,570px);margin:0}
+ .seyl-preview{border-radius:16px;grid-template-rows:34px 1fr}
+}
+@media(max-width:365px){#home .btn{padding-inline:9px;font-size:12px}.brand img{width:31px;height:31px}}
+@media(prefers-reduced-motion:reduce){.copy>*{animation:none}}

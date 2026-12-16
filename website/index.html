@@ -3,35 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Z Browser — минималистичный браузер для Windows</title>
+    <title>Seyl — минималистичный браузер для Windows</title>
     <meta
       name="description"
-      content="Скачать Z Browser для Windows 10 и 11 x64. Браузер на Rust и WebView2 с управлением памятью, блокировкой рекламы и переводчиком."
+      content="Скачать Seyl для Windows 10 и 11 x64. Браузер на Rust и WebView2 с управлением памятью, блокировкой рекламы и переводчиком."
     />
     <link rel="canonical" href="https://ztdqe.github.io/ZBrowser/" />
     <meta name="theme-color" content="#0b0b0c" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ztdqe.github.io/ZBrowser/" />
-    <meta property="og:title" content="Z Browser — ничего лишнего." />
+    <meta property="og:title" content="Seyl — ничего лишнего." />
     <meta
       property="og:description"
       content="Минималистичный, быстрый и открытый браузер на Rust для Windows."
     />
     <meta
       property="og:image"
-      content="https://ztdqe.github.io/ZBrowser/preview.jpg"
+      content="https://ztdqe.github.io/ZBrowser/seyl-preview.jpg"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/logo.png" />
-    <link rel="preload" href="/browser.webp" as="image" />
+    <link rel="icon" href="/seyl.ico" sizes="any" />
   </head>
   <body>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#home"
-          ><img src="/logo.png" alt="" />Z Browser</a
+          ><img src="/seyl.png" alt="" />Seyl</a
         >
         <nav id="nav">
           <span id="pill"></span>
@@ -68,15 +67,10 @@
           <div class="wave"></div>
           <div class="copy">
             <span class="badge">OPEN SOURCE <b>·</b> WINDOWS</span>
-            <h1>
-              Z Browser —<br /><span data-en="just the essentials."
-                >ничего лишнего.</span
-              >
-            </h1>
-            <p
-              data-en="A fast, minimalist, open browser built with Rust for Windows."
-            >
-              Минималистичный, быстрый и открытый браузер на Rust для Windows.
+            <h1>Seyl</h1>
+            <p data-en="A lightweight browser for Windows">Лёгкий браузер для Windows</p>
+            <p class="hero-detail" data-en="A clean interface without distractions. Open source, built with Rust.">
+              Минималистичный интерфейс без лишнего. Открытый код, написан на Rust.
             </p>
             <div class="actions">
               <a
@@ -94,14 +88,17 @@
           </div>
           <div class="scene">
             <div id="tilt">
-              <img
-                class="screen"
-                src="/browser.webp"
-                width="1780"
-                height="1120"
-                fetchpriority="high"
-                alt="Z Browser"
-              />
+              <div class="screen seyl-preview" aria-hidden="true">
+                <div class="seyl-preview-bar">
+                  <svg viewBox="0 0 44 10" aria-hidden="true"><circle cx="5" cy="5" r="3" fill="#aaa"/><circle cx="20" cy="5" r="3" fill="#777"/><circle cx="35" cy="5" r="3" fill="#555"/></svg>
+                  <span data-en="New tab">Новая вкладка</span>
+                </div>
+                <div class="seyl-preview-body">
+                  <img src="/seyl.png" width="128" height="128" alt="" fetchpriority="high" />
+                  <strong>Seyl</strong>
+                  <div class="seyl-preview-search" data-en="Search or enter an address">Поиск или адрес</div>
+                </div>
+              </div>
             </div>
           </div>
           <a class="down" aria-label="Возможности" href="#features"
@@ -124,7 +121,7 @@
               зависит от сайтов, количества вкладок, расширений и режима работы.
             </p>
             <div class="metal">
-              <div class="chip"><img src="/logo.png" alt="" /></div>
+              <div class="chip"><img src="/seyl.png" alt="" /></div>
             </div>
           </article>
         </section>
@@ -185,7 +182,7 @@
     <footer>
       <div class="wrap">
         <a class="brand" href="#home"
-          ><img src="/logo.png" alt="" />Z Browser</a
+          ><img src="/seyl.png" alt="" />Seyl</a
         >
         <a href="https://github.com/ztdqe/ZBrowser">GitHub</a>
         <a href="https://t.me/Zbrowseroff">Telegram</a>

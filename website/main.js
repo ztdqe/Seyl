@@ -112,8 +112,8 @@ document.fonts.ready.then(() => track(true));
 function localize() {
   document.documentElement.lang = t("ru", "en");
   document.title = t(
-    "Z Browser — минималистичный браузер для Windows",
-    "Z Browser — Minimalist browser for Windows",
+    "Seyl — минималистичный браузер для Windows",
+    "Seyl — Minimalist browser for Windows",
   );
   all("[data-en]").forEach(
     (el) => (el.textContent = en ? el.dataset.en : el.dataset.ru),
