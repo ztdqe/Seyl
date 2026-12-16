@@ -1,12 +1,28 @@
 /* Z Browser winter overlay. Removing .z-winter restores the original theme. */
 .z-winter :is(.zw-cap,.zw-cap-subtle,.zw-frost,.zw-footer){position:relative;isolation:isolate}
-.z-winter :is(.zw-cap,.zw-cap-subtle)::before{content:'';position:absolute;z-index:1;pointer-events:none;inset:0 6% auto;height:7px;border-radius:22% 30% 26% 38%;background:radial-gradient(ellipse at 30% 0,white,transparent 58%),linear-gradient(#f7fbff,#b9c9d6);filter:drop-shadow(0 1px 1px #17223080);clip-path:polygon(0 55%,7% 22%,18% 21%,25% 0,40% 15%,50% 4%,71% 21%,84% 15%,94% 37%,100% 70%,92% 91%,81% 69%,64% 79%,54% 100%,37% 75%,28% 89%,18% 72%,8% 93%)}
-.z-winter .zw-cap-subtle::before{inset-inline:11% auto;width:min(25%,2.2rem);height:4px;opacity:.8}
+.z-winter .zw-cap{overflow:visible}
+.z-winter :is(.zw-cap,.zw-cap-subtle)::before{content:'';position:absolute;z-index:1;pointer-events:none}
+.z-winter .zw-cap::before{
+  inset:-4px 8% auto 6%;
+  height:12px;
+  background:
+    radial-gradient(ellipse at 29% 56%,#fff 15%,#f4f9ff 43%,#c9d8e6 66%,transparent 73%) 9% 0/29% 9px no-repeat,
+    radial-gradient(ellipse at 57% 59%,#fff 10%,#f1f7ff 42%,#c3d4e4 66%,transparent 73%) 55% 0/32% 10px no-repeat,
+    radial-gradient(ellipse at 49% 59%,#fff 13%,#ecf5fd 49%,#bbcede 67%,transparent 74%) 94% 1px/25% 8px no-repeat,
+    radial-gradient(ellipse at 50% 40%,#fafcff 12%,#e0ebf5 48%,#b5c8da 68%,transparent 73%) 50% 4px/100% 8px no-repeat;
+  filter:drop-shadow(0 1px 1px #334a645e);
+}
+.z-winter .zw-cap-subtle::before{
+  inset:-2px auto auto 11%;width:min(25%,2.2rem);height:5px;
+  border-radius:55% 64% 42% 34%;
+  background:linear-gradient(#f7fbff,#a7b9ca);
+  box-shadow:0 1px 1px #17223070;opacity:.85;
+}
 .z-winter .zw-frost::before{content:'';position:absolute;pointer-events:none;inset:0 0 auto auto;width:min(35%,7rem);height:1.5rem;border-start-end-radius:inherit;background:radial-gradient(ellipse at 95% 0,#eaf5ff38,transparent 71%),radial-gradient(circle at 84% 31%,#edf6ff76 0 1px,transparent 1.7px),radial-gradient(circle at 92% 43%,#edf6ff51 0 1px,transparent 1.6px)}
 .z-winter :is(details.zw-faq[open],.zw-faq[aria-expanded=true],.zw-faq.is-open,.zw-faq:has(>[aria-expanded=true])){border-color:#9dabbf6e;box-shadow:inset 0 1px #eaf5ff19}
 .z-winter .zw-footer::after{content:'';position:absolute;pointer-events:none;inset:auto 0 0;height:9px;background:linear-gradient(#eff5fb89,#9daeba24);clip-path:polygon(0 17%,4% 9%,11% 50%,16% 42%,23% 63%,35% 45%,44% 69%,59% 59%,65% 77%,73% 44%,81% 53%,89% 31%,94% 41%,100% 14%,100% 100%,0 100%)}
 .z-winter .zw-snow{pointer-events:none;position:fixed;inset:0;width:100%;height:100%;z-index:4}
-@media(max-width:600px){.z-winter .zw-cap::before{height:5px}.z-winter .zw-footer::after{height:6px}}
+@media(max-width:600px){.z-winter .zw-footer::after{height:6px}}
 @media(prefers-reduced-motion:reduce){.z-winter .zw-snow{display:none!important}.z-winter .zw-garland *{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.z-winter :is(.zw-cap,.zw-cap-subtle,.zw-frost)::before,.z-winter .zw-footer::after,.z-winter .zw-snow{display:none}}
 
