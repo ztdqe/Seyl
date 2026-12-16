@@ -38,12 +38,17 @@ html = html
       "</script></body>",
   );
 for (const [name, type] of Object.entries({
+  "seyl.png": "image/png",
+  "seyl.ico": "image/x-icon",
+  "seyl.svg": "image/svg+xml",
+  "apple-touch-icon.png": "image/png",
   "logo.png": "image/png",
   "wave.svg": "image/svg+xml",
   "browser.webp": "image/webp",
+  "seyl-windows.webp": "image/webp",
 })) {
   html = html.replaceAll(
-    "/ZBrowser/" + name,
+    "/Seyl/" + name,
     "data:" +
       type +
       ";base64," +

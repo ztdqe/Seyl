@@ -1,7 +1,7 @@
 <p align="center"><img src="website/public/seyl.png" alt="Логотип Seyl" width="104"></p>
 <h1 align="center">Seyl</h1>
 <p align="center">Минималистичный браузер для Windows. Вкладки, закладки и загрузки под рукой, а оформление и расход памяти можно настроить под себя.</p>
-<p align="center"><strong><a href="https://github.com/ztdqe/ZBrowser/releases">Скачать для Windows</a></strong> · <a href="https://ztdqe.github.io/ZBrowser/">Сайт</a> · <a href="https://t.me/SeylWeb">Telegram</a></p>
+<p align="center"><strong><a href="https://github.com/ztdqe/ZBrowser/releases">Скачать для Windows</a></strong> · <a href="https://ztdqe.github.io/Seyl/">Сайт</a> · <a href="https://t.me/SeylWeb">Telegram</a></p>
 
 ## Как запустить
 

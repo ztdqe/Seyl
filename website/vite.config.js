@@ -1,1 +1,1 @@
-export default { base: "/ZBrowser/" };
+export default { base: "/Seyl/" };

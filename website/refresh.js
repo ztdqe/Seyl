@@ -6,7 +6,7 @@ async function get(path = "") {
   if (process.env.GH_TOKEN)
     headers.Authorization = "Bearer " + process.env.GH_TOKEN;
   const res = await fetch(
-    "https://api.github.com/repos/ztdqe/ZBrowser" + path,
+    "https://api.github.com/repositories/1493257537" + path,
     { headers, signal: AbortSignal.timeout(25000) },
   );
   if (!res.ok) throw Error("GitHub " + res.status);

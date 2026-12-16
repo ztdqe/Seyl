@@ -1137,3 +1137,67 @@ footer{border-top:1px solid #303034}
 }
 @media(max-width:365px){#home .btn{padding-inline:9px;font-size:12px}.brand img{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){.copy>*{animation:none}}
+
+/* The OS preference changes only paint. The default/dark theme is untouched. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --muted: #4f525a;
+    --line: #cfd2da;
+    --card: #fff;
+  }
+  :root body, :root body.z-winter {
+    --muted: #4f525a;
+    --line: #cfd2da;
+    --card: #fff;
+    color: #191b20;
+    background: #f4f5f8;
+  }
+  :root body > header { background: #f9faffef; border-bottom-color: #d3d6de; }
+  :root body #pill, :root body #lang, :root body nav a.active {
+    background: #e1e4eb; color: #282b33; border-color: #bfc5d0;
+  }
+  :root body nav.open { background: #fff; box-shadow: 0 16px 42px #232b3e22; }
+  :root body #home :is(h1+p,.badge), :root body #meta,
+  :root body .copy p, :root body footer .wrap {
+    color: #4b505b;
+  }
+  :root body #home .badge { background: #edf0f5; border-color: #cbd0da; }
+  :root body #home .wave { background: radial-gradient(ellipse at 75% 42%,#c5cedb77,transparent 58%); }
+  :root body :is(.card,.accordion) {
+    background: linear-gradient(145deg,#fff,#edf0f5);
+    border-color: var(--line); box-shadow: inset 0 1px #fff,0 8px 26px #2c394914;
+  }
+  :root body .feature svg, :root body .symbol svg { color: #424a5b; }
+  :root body .symbol { background: #e2e7ee; }
+  :root body .performance strong {
+    color: #28374d; background: none;
+  }
+  :root body :is(.status,.update aside span,.links span:not(.btn span)) {
+    background: #e3e8ef; color: #414855;
+  }
+  :root body :is(.update li,.answer,.byline,.accordion time),
+  :root body :is(.update button,.answer a,.markdown pre,footer a:hover) { color: #354354; }
+  :root body .markdown pre { background: #e5e9f1; }
+  :root body .btn:not(.primary) {
+    background: #e2e7ef; color: #212a39; border-color: #b8c2d2;
+  }
+  :root body .btn.primary {
+    background: linear-gradient(125deg,#2c384b,#465873);
+    color: #fff; border-color: #2c384b;
+  }
+  :root body .btn.primary.tg { background: #326181; color: #fff; border-color: #326181; }
+  :root body .btn:is(:hover,:active) { box-shadow: 0 5px 25px #344c792b; }
+  :root body.z-winter nav a:focus-visible,
+  :root body.z-winter .btn:focus-visible,
+  :root body :focus-visible { outline-color: #2e5489; }
+  :root body footer {
+    background: radial-gradient(ellipse at bottom,#d8dfe9,transparent 76%);
+    border-top-color: #cfd2da;
+  }
+  /* The miniature browser remains the existing dark product illustration. */
+  :root body .seyl-preview { color: #f5f5f5; }
+}
+
+/* Keep the verified screenshot in the existing hero frame. */
+.seyl-capture { aspect-ratio: 1.53; object-fit: contain; background: #101012; animation: none; }
