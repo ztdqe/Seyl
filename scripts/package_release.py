@@ -25,7 +25,7 @@ def main():
     filename=f'ZBrowser-{version}-windows-x64.zip'; dest=out/filename
     with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=7,strict_timestamps=False) as z:
         z.write(exe,'Z Browser.exe')
-        for n in ['QUICKSTART.txt','SECURITY.md','PRIVACY.md','LICENSE-NOTICE.md','RELEASE_NOTES.md']:
+        for n in ['QUICKSTART.txt','SECURITY.md','PRIVACY.md','LICENSE-NOTICE.md']:
             z.write(ROOT/n,n)
         for pkg in sorted(data['packages'],key=lambda x:(x['name'],x['version'])):
             if pkg['id'] not in resolved or pkg['source'] is None: continue
