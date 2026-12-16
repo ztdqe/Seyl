@@ -4,26 +4,26 @@ fn reg(key:&str,name:Option<&str>,value:&str)->Result<(),String>{
     let mut c=Command::new("reg.exe");c.creation_flags(0x08000000).args(["add",key]);
     if let Some(n)=name{c.args(["/v",n]);}else{c.arg("/ve");}
     let o=c.args(["/t","REG_SZ","/d",value,"/f"]).output().map_err(|e|e.to_string())?;
-    if !o.status.success(){return Err(format!("Не удалось зарегистрировать Z Browser: {}",o.status))}Ok(())
+    if !o.status.success(){return Err(format!("Не удалось зарегистрировать Seyl: {}",o.status))}Ok(())
 }
 fn register()->Result<(),String>{
     let exe=std::env::current_exe().map_err(|e|e.to_string())?;
     let exe=exe.to_str().ok_or("Некорректный путь EXE")?;
     let cmd=format!("\"{exe}\" \"%1\"");let ico=format!("\"{exe}\",0");
     let cls=r"HKCU\Software\Classes\ZBrowser.URL";
-    reg(cls,None,"Z Browser URL")?;reg(cls,Some("URL Protocol"),"")?;
+    reg(cls,None,"Seyl URL")?;reg(cls,Some("URL Protocol"),"")?;
     reg(&format!(r"{cls}\DefaultIcon"),None,&ico)?;
     reg(&format!(r"{cls}\shell\open\command"),None,&cmd)?;
     let file_cls=r"HKCU\Software\Classes\ZBrowser.File";
-    reg(file_cls,None,"Z Browser Document")?;
+    reg(file_cls,None,"Seyl Document")?;
     reg(&format!(r"{file_cls}\DefaultIcon"),None,&ico)?;
     reg(&format!(r"{file_cls}\shell\open\command"),None,&cmd)?;
     let app=r"HKCU\Software\Clients\StartMenuInternet\ZBrowser";
-    reg(app,None,"Z Browser")?;
+    reg(app,None,"Seyl")?;
     reg(&format!(r"{app}\DefaultIcon"),None,&ico)?;
     reg(&format!(r"{app}\shell\open\command"),None,&format!("\"{exe}\""))?;
     let cap=format!(r"{app}\Capabilities");
-    reg(&cap,Some("ApplicationName"),"Z Browser")?;reg(&cap,Some("ApplicationDescription"),"Z Browser web browser")?;reg(&cap,Some("ApplicationIcon"),&ico)?;
+    reg(&cap,Some("ApplicationName"),"Seyl")?;reg(&cap,Some("ApplicationDescription"),"Seyl web browser")?;reg(&cap,Some("ApplicationIcon"),&ico)?;
     for proto in ["http","https"]{reg(&format!(r"{cap}\URLAssociations"),Some(proto),"ZBrowser.URL")?;}
     for ext in crate::local_file::ASSOCIATIONS {
         reg(&format!(r"{cap}\FileAssociations"),Some(&format!(".{ext}")),"ZBrowser.File")?;
