@@ -54,7 +54,7 @@ pub fn sign_in(path:&Path,provider:&str)->Result<(String,String,String,String),S
             let line=String::from_utf8_lossy(&buf[..n]);let target=line.lines().next().and_then(|l|{let mut p=l.split_whitespace();if p.next()==Some("GET"){p.next()}else{None}}).unwrap_or("");
             let parsed=Url::parse(&format!("http://127.0.0.1{target}")).ok();
             let valid=parsed.as_ref().filter(|u|u.path()=="/callback"&&u.query_pairs().any(|(k,v)|k=="state"&&v==state));
-            let body=if valid.is_some(){"Authorization received. You can close this tab and return to Z Browser."}else{"Invalid callback."};
+            let body=if valid.is_some(){"Authorization received. You can close this tab and return to Seyl."}else{"Invalid callback."};
             let _=write!(s,"HTTP/1.1 {}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",if valid.is_some(){"200 OK"}else{"400 Bad Request"},body.len(),body);
             if let Some(u)=valid{if let Some((_,code))=u.query_pairs().find(|(k,_)|k=="code"){break Zeroizing::new(code.into_owned())}return Err("Вход отменён или отклонён".into())}
         },Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>std::thread::sleep(Duration::from_millis(100)),Err(_)=>return Err("Ошибка локального OAuth callback".into())}

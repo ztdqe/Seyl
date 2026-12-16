@@ -1,0 +1,24 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+<defs>
+<linearGradient id="tile" x2="85%" y2="100%"><stop stop-color="#292929"/><stop offset=".34" stop-color="#0d0d0d"/><stop offset=".7" stop-color="#070707"/><stop offset="1" stop-color="#161616"/></linearGradient>
+<radialGradient id="tl" cx="4%" cy="1%" r="62%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".23" stop-color="#c5c5c5" stop-opacity=".55"/><stop offset=".52" stop-color="#b0b0b0" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="br" cx="93%" cy="99%" r="64%"><stop stop-color="#fff" stop-opacity=".65"/><stop offset=".22" stop-color="#999" stop-opacity=".49"/><stop offset=".54" stop-color="#666" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="edge" x2="90%" y2="100%"><stop stop-color="#eee"/><stop offset=".37" stop-color="#515151"/><stop offset=".66" stop-color="#323232"/><stop offset="1" stop-color="#c6c6c6"/></linearGradient>
+<linearGradient id="top" x1="13%" y1="0%" x2="71%" y2="100%"><stop stop-color="#fff"/><stop offset=".24" stop-color="#d1d1d1"/><stop offset=".56" stop-color="#adadad"/><stop offset=".83" stop-color="#f0f0f0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="turn" x1="1%" y1="30%" x2="100%" y2="77%"><stop stop-color="#f8f8f8"/><stop offset=".14" stop-color="#969696"/><stop offset=".39" stop-color="#565656"/><stop offset=".67" stop-color="#777"/><stop offset=".91" stop-color="#bcbcbc"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="bottom" x1="5%" y1="80%" x2="91%" y2="25%"><stop stop-color="#fff"/><stop offset=".27" stop-color="#a8a8a8"/><stop offset=".55" stop-color="#7c7c7c"/><stop offset=".84" stop-color="#9f9f9f"/><stop offset="1" stop-color="#efefef"/></linearGradient>
+<filter id="halo" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="5"/></filter>
+<path id="a" d="M253 61c-11 17-17 28-29 34-13 6-33 4-55 4h-29c-25 0-48 .7-63 13C88 84 106 64 145 63Z"/>
+<path id="b" d="M79 109c-8 9-11 15-10 26 1 17 18 23 35 26l55 8c24 4 43 9 44 24 0 5-2 10-5 14 15-11 21-26 21-39 0-22-20-30-45-33l-51-7c-24-3-37-8-44-19Z"/>
+<path id="c" d="M44 226c12-16 20-29 32-35 12-6 28-5 54-5h22c21 0 43-2 48-11 9 6 13 13 8 24-9 20-31 28-64 28H81c-15 0-28 0-37 1Z"/>
+</defs>
+<rect x="12" y="12" width="276" height="276" rx="66" fill="url(#tile)" stroke="url(#edge)" stroke-width="2"/>
+<rect x="13" y="13" width="274" height="274" rx="65" fill="url(#tl)"/>
+<rect x="13" y="13" width="274" height="274" rx="65" fill="url(#br)"/>
+<rect x="16" y="16" width="268" height="268" rx="62" fill="none" stroke="#fff" stroke-opacity=".09"/>
+<g fill="#e1e1e1" opacity=".27" filter="url(#halo)"><use xlink:href="#a"/><use xlink:href="#b"/><use xlink:href="#c"/></g>
+<use xlink:href="#b" fill="url(#turn)" stroke="#d7d7d7" stroke-opacity=".44" stroke-width=".65"/>
+<use xlink:href="#a" fill="url(#top)" stroke="#fff" stroke-opacity=".72" stroke-width=".85"/>
+<use xlink:href="#c" fill="url(#bottom)" stroke="#fff" stroke-opacity=".66" stroke-width=".85"/>
+<path d="M78 112c15-12 38-15 63-15h45c19 0 30-1 39-5M71 134c0 12 13 21 31 24l52 8M46 225c15 0 25-.5 37-.5h57c32 0 54-7 64-24" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".95" stroke-linecap="round"/>
+</svg>
