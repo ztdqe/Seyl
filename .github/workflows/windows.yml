@@ -95,5 +95,5 @@ jobs:
           if ($tag -ne "v$version") { throw 'Tag must match Cargo.toml version.' }
           $files = @(Get-ChildItem release-out -File | Where-Object { $_.Name -like "*.zip" -or $_.Name -eq "SHA256SUMS.txt" } | ForEach-Object { $_.FullName })
           if ($files.Count -ne 2) { throw "Expected release ZIP and SHA256SUMS.txt." }
-          gh release create $tag @files --verify-tag --draft --prerelease --title "Z Browser $version Beta" --notes-file RELEASE_NOTES.md
+          gh release create $tag @files --verify-tag --draft --prerelease --title "Seyl $version Beta" --generate-notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
