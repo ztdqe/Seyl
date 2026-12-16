@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./winter.js";
 import {
   createElement,
   Zap,
