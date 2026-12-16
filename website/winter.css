@@ -172,3 +172,16 @@ body.z-winter > header[data-winter] nav.open {z-index:5}
 [data-winter-robot][data-state=repairing] .zw-robot-svg {animation:none}
 body > [data-winter-snow] {position:fixed; inset:0; z-index:8; contain:paint; pointer-events:none}
 @media (prefers-reduced-motion:reduce) {[data-winter-clip] > [data-winter-robot] {transition:none}}
+
+/* One cable with multiple supported spans and visible terminal caps. */
+[data-winter-garland]::before { content:none }
+[data-winter-wire] {
+  position:absolute; inset:0; width:100%; height:100%;
+  overflow:visible; pointer-events:none; z-index:-1;
+}
+[data-winter-cable] {
+  fill:none; stroke:#94979f; stroke-width:1.55; stroke-linecap:round;
+}
+[data-winter-anchor] { fill:#353840; stroke:#7b7f88; stroke-width:1 }
+[data-winter-anchor="terminal"] { fill:#4c505a; stroke:#b0b3ba }
+[data-winter-screw] { fill:#d0d2d6 }
