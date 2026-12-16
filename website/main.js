@@ -111,6 +111,8 @@ addEventListener("resize", () => track(true));
 document.fonts.ready.then(() => track(true));
 function localize() {
   document.documentElement.lang = t("ru", "en");
+  const capture = $(".seyl-capture");
+  if (capture) capture.alt = t("Стартовая страница Seyl в Windows", capture.dataset.altEn);
   document.title = t(
     "Seyl — минималистичный браузер для Windows",
     "Seyl — Minimalist browser for Windows",

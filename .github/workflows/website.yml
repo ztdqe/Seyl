@@ -41,7 +41,7 @@ jobs:
       - run: npm ci && npm test
       - name: Restore last published data
         run: |
-          curl -fsSL --max-time 20 https://ztdqe.github.io/ZBrowser/releases.json -o previous.json || rm -f previous.json
+          curl -fsSL --max-time 20 https://ztdqe.github.io/Seyl/releases.json -o previous.json || curl -fsSL --max-time 20 https://ztdqe.github.io/ZBrowser/releases.json -o previous.json || rm -f previous.json
       - run: npm run refresh
         env:
           GH_TOKEN: ${{ github.token }}

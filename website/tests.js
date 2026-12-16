@@ -55,6 +55,28 @@ test("untrusted links and invalid snapshots", () => {
   assert.deepEqual(normalize(0, []).rows, []);
 });
 
+test("migration accepts both exact GitHub paths and retains the legacy asset URL", () => {
+  const alternate = good.browser_download_url.replace("/ZBrowser/", "/Seyl/");
+  const row = (browser_download_url) =>
+    normalize(0, [{ ...stable, assets: [{ ...good, browser_download_url }] }]).rows[0];
+  assert.equal(row(alternate).file.browser_download_url, good.browser_download_url);
+  assert.equal(row(good.browser_download_url).file.browser_download_url, good.browser_download_url);
+  for (const bad of [
+    alternate.replace("https:", "http:"),
+    alternate.replace("github.com", "github.com:443"),
+    alternate.replace("github.com", "github.com:444"),
+    alternate.replace("github.com", "github.com.evil.example"),
+    alternate.replace("github.com", "evil.example@github.com"),
+    alternate.replace("/Seyl/", "/Seyl-Copy/"),
+    alternate.replace("/ztdqe/", "/another/"),
+    alternate.replace("/v1/", "/%2e%2e/"),
+    alternate.replace("/v1/", "/%2F/"),
+    alternate.replace("/v1/", "/%ZZ/"),
+    alternate + "?download=1",
+    alternate + "#fragment",
+  ]) assert.equal(row(bad).file, null, bad);
+});
+
 import { releaseBody } from "./release-notes.js";
 import snapshot from "./public/releases.json" with { type: "json" };
 
