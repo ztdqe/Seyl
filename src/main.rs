@@ -47,10 +47,10 @@ fn main() {
         use std::{ffi::OsStr, os::windows::ffi::OsStrExt};
         #[link(name = "user32")]
         extern "system" { fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, flags: u32) -> i32; }
-        let msg = format!("Не удалось выполнить запуск Z Browser.\n\n{e}\n\nЕсли ошибка относится к WebView2, проверьте наличие Runtime.");
+        let msg = format!("Не удалось выполнить запуск Seyl.\n\n{e}\n\nЕсли ошибка относится к WebView2, проверьте наличие Runtime.");
         let wide = |s: &str| OsStr::new(s).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
-        unsafe { MessageBoxW(0, wide(&msg).as_ptr(), wide("Z Browser").as_ptr(), 0x10); }
+        unsafe { MessageBoxW(0, wide(&msg).as_ptr(), wide("Seyl").as_ptr(), 0x10); }
     }
 }
 #[cfg(not(windows))]
-fn main() { eprintln!("Z Browser 0.3.15 is intended for Windows x64."); }
+fn main() { eprintln!("Seyl 0.3.15 is intended for Windows x64."); }
