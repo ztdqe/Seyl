@@ -1157,3 +1157,10 @@ footer{border-top:1px solid #303034}
 @media (hover: none), (pointer: coarse), (max-width: 999px), (prefers-reduced-motion: reduce) {
   #tilt { transform: none !important; }
 }
+
+@media (min-width: 1536px) {
+  :root { --seyl-wide-width: min(1420px, calc(100vw - 120px)); }
+  .wrap { width: var(--seyl-wide-width); }
+  [data-winter-clip] > [data-winter-garland] { max-width: var(--seyl-wide-width); }
+  #home { grid-template-columns: minmax(0, 508px) minmax(0, 1fr); column-gap: 48px; }
+}
