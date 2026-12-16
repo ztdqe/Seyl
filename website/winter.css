@@ -61,40 +61,40 @@
 @keyframes zw2-tinker{to{transform:rotate(-11deg)}}
 @media(prefers-reduced-motion:reduce){.zw-glass{transition:none}.zw-tool{animation:none!important}}
 
-/* Z Browser — Midnight Frost. Load after base CSS and effects. */
+/* Neutral winter surfaces. Seasonal effects retain their own colors. */
 body.z-winter {
-  --muted: #b7c5d6;
-  --line: #2f4257;
-  --card: #132031;
-  color: #f0f6ff;
-  background: radial-gradient(ellipse 75rem 42rem at 58% 0%, #233d54 0%, transparent 76%),
-    radial-gradient(ellipse 65rem 42rem at 100% 42%, #172938 0%, transparent 78%),
-    radial-gradient(ellipse 72rem 46rem at 0% 85%, #1a3041 0%, transparent 77%), #0b1321;
+  --muted: #c3c3c3;
+  --line: #3f3f3f;
+  --card: #1e1e1e;
+  color: #f5f5f5;
+  background: radial-gradient(ellipse 75rem 42rem at 58% 0%, #202020 0%, transparent 76%),
+    radial-gradient(ellipse 65rem 42rem at 100% 42%, #171717 0%, transparent 78%),
+    radial-gradient(ellipse 72rem 46rem at 0% 85%, #191919 0%, transparent 77%), #0b0b0b;
 }
-.z-winter header { background: #0c1625ed; border-bottom-color: #9ac1de35; }
-.z-winter #pill { background: linear-gradient(#2c4054, #1a2a3c); }
-.z-winter #lang, .z-winter .badge { background: #172a3c; border-color: #8cbade43; }
-.z-winter .badge { color: #deedff; }
+.z-winter header { background: #151515ed; border-bottom-color: #bbbbbb35; }
+.z-winter #pill { background: linear-gradient(#3d3d3d, #282828); }
+.z-winter #lang, .z-winter .badge { background: #272727; border-color: #b3b3b343; }
+.z-winter .badge { color: #ebebeb; }
 .z-winter .wave, .z-winter #about::before, .z-winter footer::before { opacity: .43; }
-.z-winter #meta { color: #bbcadb; }
+.z-winter #meta { color: #c8c8c8; }
 .z-winter .card {
-  background: radial-gradient(ellipse at 98% 0%, #324e6466, transparent 57%),
-    linear-gradient(145deg, #1b2c40, var(--card) 58%, #101a2a);
+  background: radial-gradient(ellipse at 98% 0%, #4a4a4a66, transparent 57%),
+    linear-gradient(145deg, #2a2a2a, var(--card) 58%, #191919);
   border-color: var(--line);
-  box-shadow: inset 0 1px #e6f4ff15, 0 12px 30px #04091130;
+  box-shadow: inset 0 1px #f2f2f215, 0 12px 30px #09090930;
 }
-.z-winter .feature svg, .z-winter .symbol svg { color: #c9e6ff; }
-.z-winter .performance strong { color: #e0f1ff; }
+.z-winter .feature svg, .z-winter .symbol svg { color: #e2e2e2; }
+.z-winter .performance strong { color: #eeeeee; }
 .z-winter :is(.feature,.update,.accordion) { border-color: var(--line); }
 .z-winter .accordion:has(> button[aria-expanded="true"]) {
-  border-color: #7d9bb4;
-  box-shadow: inset 0 1px #dceeff25;
+  border-color: #969696;
+  box-shadow: inset 0 1px #ebebeb25;
 }
 .z-winter footer {
-  background: radial-gradient(ellipse at bottom, #284057 0%, transparent 75%);
-  border-top: 1px solid #769cc53c;
+  background: radial-gradient(ellipse at bottom, #3d3d3d 0%, transparent 75%);
+  border-top: 1px solid #9797973c;
 }
-.z-winter footer .wrap { color: #c0cede; }
+.z-winter footer .wrap { color: #cccccc; }
 .z-winter footer::after {
   content: ""; pointer-events:none; position:absolute; inset:auto 0 0;
   height:14px; opacity:.87;
@@ -105,22 +105,22 @@ body.z-winter {
   position: relative; isolation: isolate; overflow: visible;
   transform:none; translate:none; scale:none;
   transition: background-color .22s, color .22s, box-shadow .22s, border-color .22s;
-  background: #203851; color: #f0f7ff; border-color: #7799b6;
+  background: #353535; color: #f6f6f6; border-color: #949494;
 }
 .z-winter .btn.primary {
-  background: linear-gradient(145deg,#deefff,#b5d4ec);
-  color: #0b2031; border-color: #b4cde4;
+  background: linear-gradient(145deg,#ededed,#cfcfcf);
+  color: #1d1d1d; border-color: #c9c9c9;
 }
 .z-winter .btn.primary.tg {
-  background:linear-gradient(145deg,#a4d9f9,#6bb2dc);
-  color:#071e32; border-color:#a7d6ef;
+  background:linear-gradient(145deg,#d0d0d0,#a6a6a6);
+  color:#1b1b1b; border-color:#cecece;
 }
 .z-winter .btn:is(:hover,:active) {
   transform:none; translate:none; scale:none;
-  box-shadow:0 6px 24px #92d3ff40, inset 0 0 0 1px #cbedff63;
+  box-shadow:0 6px 24px #c8c8c840, inset 0 0 0 1px #e7e7e763;
 }
 .z-winter nav a:focus-visible, .z-winter .btn:focus-visible {
-  outline:2px solid #c5eaff; outline-offset:5px;
+  outline:2px solid #e4e4e4; outline-offset:5px;
 }
 .z-winter .btn::before {
   content:""; position:absolute; z-index:1; pointer-events:none;

@@ -294,22 +294,51 @@ function observe() {
   all(".reveal:not(.visible)").forEach((el) => observer.observe(el));
 }
 const hero = $("#home");
-if (
-  matchMedia("(pointer:fine) and (min-width:1000px)").matches &&
-  navigator.hardwareConcurrency > 2
-) {
-  hero.onpointermove = (e) => {
-    if (reduced.matches) return;
-    const box = hero.getBoundingClientRect();
-    $("#tilt").style.transform =
-      "rotateY(" +
-      ((e.clientX - box.left) / box.width - 0.5) * 5 +
-      "deg) rotateX(" +
-      (0.5 - (e.clientY - box.top) / box.height) * 5 +
-      "deg)";
-  };
-  hero.onpointerleave = () => ($("#tilt").style.transform = "");
+// Use the original hero surface, not the transformed screenshot's bounds.
+const tilt = $("#tilt");
+const tiltAllowed = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1000px)");
+let aimX = 0, aimY = 0, angleX = 0, angleY = 0, tiltFrame = 0;
+function clearTilt() {
+  cancelAnimationFrame(tiltFrame);
+  tiltFrame = 0;
+  aimX = aimY = angleX = angleY = 0;
+  tilt.style.removeProperty("transform");
+  tilt.classList.remove("is-tilting");
 }
+function drawTilt() {
+  tiltFrame = 0;
+  if (!tiltAllowed.matches || reduced.matches || document.hidden) return clearTilt();
+  angleX += (aimX - angleX) * 0.13;
+  angleY += (aimY - angleY) * 0.13;
+  const settling = Math.abs(aimX - angleX) + Math.abs(aimY - angleY) > 0.015;
+  if (!settling && aimX === 0 && aimY === 0) return clearTilt();
+  tilt.style.transform = "rotateY(" + angleY.toFixed(3) + "deg) rotateX(" + angleX.toFixed(3) + "deg)";
+  if (settling) tiltFrame = requestAnimationFrame(drawTilt);
+}
+function requestTilt() {
+  if (!tiltFrame) {
+    tilt.classList.add("is-tilting");
+    tiltFrame = requestAnimationFrame(drawTilt);
+  }
+}
+function returnTilt() {
+  aimX = aimY = 0;
+  if (tiltFrame || angleX || angleY) requestTilt();
+}
+hero.addEventListener("pointermove", e => {
+  if (!tiltAllowed.matches || reduced.matches || e.pointerType !== "mouse") return;
+  const box = hero.getBoundingClientRect();
+  const normalized = (offset, size) => Math.max(-0.5, Math.min(0.5, offset / size - 0.5));
+  aimY = normalized(e.clientX - box.left, box.width) * 5;
+  aimX = -normalized(e.clientY - box.top, box.height) * 5;
+  requestTilt();
+}, { passive: true });
+hero.addEventListener("pointerleave", returnTilt);
+hero.addEventListener("pointercancel", returnTilt);
+window.addEventListener("blur", returnTilt);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearTilt(); });
+tiltAllowed.addEventListener("change", clearTilt);
+reduced.addEventListener("change", clearTilt);
 localize();
 new IntersectionObserver((entries) =>
   entries.forEach((e) =>
